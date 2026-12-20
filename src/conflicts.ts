@@ -121,7 +121,7 @@ export function detectConflicts(prs: readonly PrRecord[]): Conflict[] {
 
   for (const group of byDependency.values()) {
     if (group.prs.size < 2) continue;
-    const files = [...group.files].sort().join(", ");
+    const files = [...group.files].sort((a, b) => a.localeCompare(b)).join(", ");
     found.push(build("dependency", group.name, (sorted) => `${refs(sorted)} all change the dependency ${group.name} (${files})`, group.prs, info));
   }
 
