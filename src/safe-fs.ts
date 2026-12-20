@@ -38,8 +38,13 @@ function canonicalize(path: string): string {
  */
 export function resolveInside(base: string, relative: string): string {
   if (relative.includes("\0")) throw new PathEscapeError("A path contains a NUL byte.");
-  const realBase = canonicalize(resolve(base));
-  const target = resolve(base, relative);
+  const lexicalBase = resolve(base);
+  const target = resolve(lexicalBase, relative);
+  // First a plain text check, so no disk call below ever sees a path outside the folder; then the symlink-proof check.
+  if (!isInside(lexicalBase, target)) {
+    throw new PathEscapeError(`Path ${JSON.stringify(relative)} is outside the allowed folder.`);
+  }
+  const realBase = canonicalize(lexicalBase);
   if (!isInside(realBase, canonicalize(target))) {
     throw new PathEscapeError(`Path ${JSON.stringify(relative)} is outside the allowed folder.`);
   }

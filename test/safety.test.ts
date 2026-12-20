@@ -137,7 +137,9 @@ test("the CLI refuses a bad date or an outside config before it touches any fold
     assert.equal(result.status, 1, date);
     assert.match(result.stderr, /calendar date/);
   }
-  const outside = run("--config", "../c.json", "--date", "2026-12-20");
+  const elsewhere = tempDir(t);
+  writeFileSync(join(elsewhere, "c.json"), JSON.stringify({ target: "a/b" }));
+  const outside = run("--config", join(elsewhere, "c.json"), "--date", "2026-12-20");
   assert.equal(outside.status, 1);
   assert.match(outside.stderr, /outside the allowed folder/);
   assert.deepEqual(readdirSync(dir), ["c.json"], "nothing was created");

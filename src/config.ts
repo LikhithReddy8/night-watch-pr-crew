@@ -1,5 +1,5 @@
-import { readFileSync } from "node:fs";
-import { dirname, extname } from "node:path";
+import { readFileSync, realpathSync } from "node:fs";
+import { dirname, extname, resolve, sep } from "node:path";
 import { resolveInside } from "./safe-fs.ts";
 
 export interface NightWatchConfig {
@@ -50,12 +50,21 @@ export function parseConfig(raw: unknown, baseDir: string): NightWatchConfig {
 /** Read a config file. It must be a `.json` file inside the folder the program was started from. */
 export function loadConfig(path: string): NightWatchConfig {
   if (extname(path).toLowerCase() !== ".json") throw new Error("The config file must be a .json file.");
-  const file = resolveInside(process.cwd(), path);
+  const baseDir = realpathSync(process.cwd());
+  let file: string;
+  try {
+    file = realpathSync(resolve(baseDir, path));
+  } catch (error) {
+    throw new Error(`Cannot read config: ${error instanceof Error ? error.message : String(error)}`);
+  }
+  if (!file.startsWith(baseDir + sep)) {
+    throw new Error("The config file is outside the allowed folder.");
+  }
   let raw: unknown;
   try {
     raw = JSON.parse(readFileSync(file, "utf8"));
   } catch (error) {
-    throw new Error(`Cannot read config ${file}: ${error instanceof Error ? error.message : String(error)}`);
+    throw new Error(`Cannot read config: ${error instanceof Error ? error.message : String(error)}`);
   }
   return parseConfig(raw, dirname(file));
 }
