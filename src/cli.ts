@@ -1,8 +1,8 @@
 import { relative } from "node:path";
 import { parseArgs } from "node:util";
-import { runCollector } from "./collector.ts";
 import { loadConfig } from "./config.ts";
 import { sanitizeLogText, todayStamp } from "./log.ts";
+import { runNight } from "./night.ts";
 import { parseNightDate } from "./validate.ts";
 
 /** Print one line to the terminal, sanitized the same way as the run log. */
@@ -19,10 +19,12 @@ try {
   });
   const date = parseNightDate(values.date ?? todayStamp());
   const config = loadConfig(values.config);
-  const result = await runCollector({ config, date });
-  say(console.log, `Collected ${result.prs.length} open PRs from ${result.target}`);
-  say(console.log, `Data: ${relative(process.cwd(), result.collectedFile)}`);
-  say(console.log, `Log:  ${relative(process.cwd(), result.logFile)}`);
+  const { collected, detected } = await runNight({ config, date });
+  say(console.log, `Collected ${collected.prs.length} open PRs from ${collected.target}`);
+  say(console.log, `Found ${detected.conflicts.length} conflicts`);
+  say(console.log, `Data: ${relative(process.cwd(), collected.collectedFile)}`);
+  say(console.log, `Conflicts: ${relative(process.cwd(), detected.conflictsFile)}`);
+  say(console.log, `Log:  ${relative(process.cwd(), collected.logFile)}`);
 } catch (error) {
   say(console.error, error instanceof Error ? error.message : String(error));
   process.exit(1);
