@@ -1,0 +1,7 @@
+{
+  "target": "pydantic/pydantic-ai",
+  "maxPrs": 100,
+  "stateDir": ".omega/night-watch",
+  "runsDir": "runs",
+  "ghBin": "gh"
+}

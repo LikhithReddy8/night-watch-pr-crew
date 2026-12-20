@@ -1,0 +1,23 @@
+{
+  "name": "night-watch",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Night Watch: an overnight PR-review crew built on Omega.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "collect": "node src/cli.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test \"test/*.test.ts\""
+  },
+  "dependencies": {
+    "@future-agi/omega-core": "^1.8.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "typescript": "^7.1.2"
+  }
+}
