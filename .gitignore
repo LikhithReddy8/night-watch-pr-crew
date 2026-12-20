@@ -1,0 +1,8 @@
+node_modules/
+.omega/
+.env
+.env.*
+*.log
+!runs/*.log
+.DS_Store
+.tirion/local/

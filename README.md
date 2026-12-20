@@ -1,0 +1,52 @@
+# Night Watch: a PR review crew that works the night shift
+
+Platform teams get PRs from many requirements at once. Each is reviewed alone, so two PRs rewrite the
+same function differently, and packages get added without anyone researching them.
+
+**Night Watch** is a small team of AI agents that reads every open PR overnight, looks *across* PRs for
+conflicts and overlap, reviews each one, benchmarks it before and after, opens small stacked fix PRs,
+and leaves a short, honest morning report. A human does one review and merges.
+
+Built for the [WeMakeDevs Night Shift hackathon](https://www.wemakedevs.org/hackathons/nightshift)
+(Dec 17 to 23, 2026). Team id: `TXWGVB`.
+
+> Status: work in progress. Everything below is the plan until the matching section says otherwise.
+
+## The crew
+
+| Agent | Job |
+|---|---|
+| Collector | Fetches open PRs, diffs and the functions each one touches |
+| Conflict Detector | Finds PRs that change the same function or add competing packages, and says which to review first |
+| Reviewer: Correctness | Functionality and correctness findings |
+| Reviewer: Security + Observability | Security fixes, missing logs and metrics |
+| Dependency Scout | Checks new packages: maintenance, known vulnerabilities, license, alternatives |
+| Benchmarker | Runs the same benchmark on base and PR head, reports the change |
+| Judge | Keeps only findings backed by a check, sets severity, gives each PR a verdict |
+| Fixer | Opens stacked PRs for small, mechanical fixes and small bug or feature asks. Never merges |
+| Reporter | One-screen morning report: ready, needs fixes, conflicts, needs a decision |
+
+## How it uses the three required tools
+
+See [docs/judging-map.md](docs/judging-map.md) for the feature-by-feature map with evidence links.
+
+- **Tirion** builds the project (custom subagents, `/review`, worktrees, Vortex) and runs headless as
+  the Fixer's worker.
+- **Omega** runs the crew: checkpointed workflow, durable queue and workers, schedule, handoffs,
+  approvals, spend budgets, memory, traces.
+- **SonarQube Cloud** gates `main`, and its findings feed the Judge.
+
+## How this was built (AI tools used)
+
+- **Tirion** is the main build tool. The project's source code is written in Tirion sessions.
+- **Claude Code** was used for research, setup and planning only (reading docs, choosing the target repo,
+  repo scaffolding, config). It did not write the project's source code. Any exception is listed here.
+- Model used inside Tirion: to be filled in once configured.
+
+## Run it
+
+To be filled in as the crew is built.
+
+## License
+
+Apache-2.0
