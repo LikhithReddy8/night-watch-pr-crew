@@ -1,71 +1,11 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
-import { test, type TestContext } from "node:test";
-import { fileURLToPath } from "node:url";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import { test } from "node:test";
 import { runCollector, type PrRecord } from "../src/collector.ts";
-import type { NightWatchConfig } from "../src/config.ts";
 import type { GhRunner } from "../src/gh.ts";
-
-const ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)));
-const FAKE_GH = join(ROOT, "test", "fixtures", "fake-gh.mjs");
-const CLI = join(ROOT, "src", "cli.ts");
-const DATE = "2026-01-01";
-
-function scratch(t: TestContext) {
-  const dir = mkdtempSync(join(tmpdir(), "night-watch-"));
-  t.after(() => rmSync(dir, { recursive: true, force: true }));
-  const config: NightWatchConfig = {
-    target: "example/repo",
-    maxPrs: 100,
-    stateDir: join(dir, "state"),
-    runsDir: join(dir, "runs"),
-    ghBin: FAKE_GH,
-  };
-  const configFile = join(dir, "night-watch.config.json");
-  // The file on disk uses folders relative to itself, as a real config does: the CLI resolves the config's real path
-  // (on macOS /var is a link to /private/var), and absolute paths written through the link would fall outside it.
-  writeFileSync(configFile, JSON.stringify({ ...config, stateDir: "state", runsDir: "runs" }));
-  return { dir, config, configFile, ghLog: join(dir, "gh-calls.jsonl"), marker: join(dir, "stalled") };
-}
-
-function ghCalls(file: string): string[][] {
-  if (!existsSync(file)) return [];
-  return readFileSync(file, "utf8").trim().split("\n").filter(Boolean).map((line) => JSON.parse(line) as string[]);
-}
-
-/** How many times the CLI ran `gh pr <action> <number>`. */
-function countCalls(calls: string[][], action: string, number?: number): number {
-  return calls.filter((args) => args[1] === action && (number === undefined || args[2] === String(number))).length;
-}
-
-function nodeEnv(extra: Record<string, string>): NodeJS.ProcessEnv {
-  return { ...process.env, ...extra };
-}
-
-/** Run the CLI with `cwd` as its working folder: the config file must be inside it. */
-function runCli(args: string[], env: NodeJS.ProcessEnv, cwd: string) {
-  const child = spawn(process.execPath, [CLI, ...args], { env, cwd, stdio: ["ignore", "pipe", "pipe"], detached: true });
-  let output = "";
-  child.stdout.on("data", (chunk: Buffer) => (output += chunk.toString()));
-  child.stderr.on("data", (chunk: Buffer) => (output += chunk.toString()));
-  const exited = new Promise<{ code: number | null; signal: NodeJS.Signals | null; output: string }>((done) => {
-    child.on("exit", (code, signal) => done({ code, signal, output }));
-  });
-  return { child, exited };
-}
-
-async function waitFor(file: string, timeoutMs = 30_000): Promise<void> {
-  const deadline = Date.now() + timeoutMs;
-  while (!existsSync(file)) {
-    if (Date.now() > deadline) throw new Error(`Timed out waiting for ${file}`);
-    await new Promise((done) => setTimeout(done, 50));
-  }
-}
-
-const LOG_LINE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z \[[\w-]+\] .+$/;
+import { DATE, FAKE_GH, LOG_LINE, countCalls, ghCalls, nodeEnv, runCli, scratch, waitFor } from "./helpers.ts";
 
 test("collects open non-draft PRs with their files and changed functions", async (t) => {
   const { config, ghLog } = scratch(t);

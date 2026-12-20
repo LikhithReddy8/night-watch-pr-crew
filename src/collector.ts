@@ -11,6 +11,7 @@ import {
   type AgentWorkflowStreamEvent,
 } from "@future-agi/omega-core";
 import type { NightWatchConfig } from "./config.ts";
+import { parseChangedDependencies, type DependencyChange } from "./deps.ts";
 import { parseChangedFunctions } from "./diff.ts";
 import { createGh, type GhRunner } from "./gh.ts";
 import { createRunLog, type LogFn } from "./log.ts";
@@ -32,6 +33,8 @@ export interface PrRecord {
   files: PrFile[];
   /** True when `gh pr view` hit its 100-file cap, so `files` may be missing some. */
   filesMayBeTruncated: boolean;
+  /** Dependencies this PR adds, removes or bumps in pyproject.toml, package.json and requirements files. Absent on PRs saved before this field existed. */
+  dependencyChanges?: DependencyChange[];
   /** Set when the diff could not be fetched (GitHub refuses very large diffs); `functions` are then empty. */
   changedFunctionsError?: string;
   collectedAt: string;
@@ -53,11 +56,11 @@ export interface CollectorResult {
 
 const GH_FILE_CAP = 100;
 
-function writeJsonAtomic(state: SafeRoot, file: string, value: unknown): void {
+export function writeJsonAtomic(state: SafeRoot, file: string, value: unknown): void {
   state.writeAtomic(file, JSON.stringify(value, null, 2));
 }
 
-function readJson<T>(state: SafeRoot, file: string): T {
+export function readJson<T>(state: SafeRoot, file: string): T {
   return JSON.parse(state.read(file)) as T;
 }
 
@@ -105,10 +108,12 @@ export async function fetchPr(gh: GhRunner, config: NightWatchConfig, number: nu
     await gh(["pr", "view", String(number), "--repo", config.target, "--json", "number,title,url,files"]),
   ) as RawView;
   const functionsByFile = new Map<string, string[]>();
+  let dependencyChanges: DependencyChange[] = [];
   let changedFunctionsError: string | undefined;
   try {
     const diff = await gh(["pr", "diff", String(number), "--repo", config.target]);
     for (const changed of parseChangedFunctions(diff)) functionsByFile.set(changed.file, changed.functions);
+    dependencyChanges = parseChangedDependencies(diff);
   } catch (error) {
     changedFunctionsError = errorText(error);
   }
@@ -124,22 +129,25 @@ export async function fetchPr(gh: GhRunner, config: NightWatchConfig, number: nu
     url: view.url,
     files,
     filesMayBeTruncated: files.length >= GH_FILE_CAP,
+    dependencyChanges,
     ...(changedFunctionsError === undefined ? {} : { changedFunctionsError }),
     collectedAt: new Date().toISOString(),
   };
 }
 
 /** Paths of one night's files, relative to the state folder. `date` is already validated. */
-interface Night {
+export interface Night {
   dir: string;
   prsDir: string;
   listFile: string;
   listCheckpoint: string;
   collectCheckpoint: string;
   collectedFile: string;
+  detectCheckpoint: string;
+  conflictsFile: string;
 }
 
-function nightPaths(date: string): Night {
+export function nightPaths(date: string): Night {
   return {
     dir: date,
     prsDir: `${date}/prs`,
@@ -147,6 +155,8 @@ function nightPaths(date: string): Night {
     listCheckpoint: `${date}/list.checkpoint.json`,
     collectCheckpoint: `${date}/collect.checkpoint.json`,
     collectedFile: `${date}/collected.json`,
+    detectCheckpoint: `${date}/detect.checkpoint.json`,
+    conflictsFile: `${date}/conflicts.json`,
   };
 }
 
@@ -222,17 +232,19 @@ function eventHandler(stage: string, state: SafeRoot, checkpointFile: string, lo
   };
 }
 
-interface StageOptions {
+type ToolList = NonNullable<NonNullable<Parameters<typeof createOmega>[0]>["tools"]>;
+
+export interface StageOptions {
   stage: string;
   workflow: AgentWorkflow;
-  tools: ReturnType<typeof buildTools>[keyof ReturnType<typeof buildTools>][];
+  tools: ToolList;
   state: SafeRoot;
   checkpointFile: string;
   log: LogFn;
 }
 
 /** Run a workflow stage, or resume it from its saved checkpoint. Returns the last checkpoint on disk. */
-async function runStage(options: StageOptions): Promise<AgentWorkflowCheckpoint> {
+export async function runStage(options: StageOptions): Promise<AgentWorkflowCheckpoint> {
   const { stage, workflow, state, checkpointFile, log } = options;
   const saved = state.exists(checkpointFile) ? readJson<AgentWorkflowCheckpoint>(state, checkpointFile) : undefined;
   if (saved?.phase === "finished") {

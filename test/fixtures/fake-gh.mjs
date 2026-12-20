@@ -17,6 +17,20 @@ const PRS = [
   { number: 4, title: "WIP: new provider", isDraft: true },
 ];
 
+// PRs 1 and 2 both change the httpx dependency in pyproject.toml, so the Conflict Detector finds a dependency clash.
+function pyprojectDiff(n) {
+  if (n !== "1" && n !== "2") return [];
+  return [
+    "diff --git a/pyproject.toml b/pyproject.toml",
+    "--- a/pyproject.toml",
+    "+++ b/pyproject.toml",
+    "@@ -20,3 +20,4 @@ dependencies = [",
+    '     "pydantic>=2",',
+    `+    "httpx>=0.2${n}",`,
+    " ]",
+  ];
+}
+
 function diffFor(n) {
   return [
     "diff --git a/pkg/agent.py b/pkg/agent.py",
@@ -31,6 +45,7 @@ function diffFor(n) {
     " ",
     "     def other(self):",
     "         return None",
+    ...pyprojectDiff(n),
     "",
   ].join("\n");
 }
