@@ -1,7 +1,7 @@
 # Architecture
 
 Night Watch is a crew of agents that reviews every open PR on a target repo overnight. This page says what exists
-(**Phase 1, built**) and what is still a plan (**planned**). Nothing marked planned is in the code yet.
+(**built**: Phase 1 and the Conflict Detector) and what is still a plan (**planned**). Nothing marked planned is in the code yet.
 
 ## The crew and its handoffs
 
@@ -9,7 +9,7 @@ Night Watch is a crew of agents that reviews every open PR on a target repo over
 flowchart TD
     GH[("GitHub target repo<br/>read with gh")]:::built
     COL["Collector<br/>PRs, files, changed functions"]:::built
-    CD["Conflict Detector<br/>same function, competing packages"]:::planned
+    CD["Conflict Detector<br/>same function, same file, same dependency"]:::built
     RC["Reviewer: Correctness"]:::planned
     RS["Reviewer: Security + Observability"]:::planned
     DS["Dependency Scout<br/>new packages"]:::planned
@@ -36,18 +36,19 @@ flowchart TD
     JG -->|verdicts| RP
     FX -->|stacked PR links| RP
     COL -.->|checkpoints, per-PR files, log| DISK
+    CD -.->|conflicts.json, checkpoint, log| DISK
     RP -.->|morning report| DISK
 
     classDef built fill:#d4edda,stroke:#2e7d32,color:#000
     classDef planned fill:#fff3cd,stroke:#b58900,stroke-dasharray: 5 5,color:#000
 ```
 
-Green, solid border: built in Phase 1. Yellow, dashed border: planned.
+Green, solid border: built (Phase 1, then the Conflict Detector). Yellow, dashed border: planned.
 
 | Role | Status | Input | Output |
 |---|---|---|---|
 | Collector | built | target repo name from config | one JSON file per PR, then `collected.json` |
-| Conflict Detector | planned | `collected.json` | conflicts and a suggested review order |
+| Conflict Detector | built | `collected.json` | `conflicts.json`: conflicts with a review order and a one-line reason each |
 | Reviewer: Correctness | planned | one PR's diff and code | findings with evidence |
 | Reviewer: Security + Observability | planned | one PR's diff and code | findings with evidence |
 | Dependency Scout | planned | dependency changes in a PR | per-package verdicts with sources |
@@ -57,11 +58,38 @@ Green, solid border: built in Phase 1. Yellow, dashed border: planned.
 | Reporter | planned | verdicts and the run log | `runs/morning-<date>.md` |
 
 Each role already has a subagent definition in `.tirion/agents/` for use in later phases. Those files are
-instructions only; nothing runs them yet.
+instructions only; nothing runs them yet. The built Conflict Detector is plain code in `src/conflicts.ts`, not a
+subagent, and calls no model.
+
+## The Conflict Detector (built)
+
+The stage after the Collector (`src/detector.ts`, `src/conflicts.ts`). It reads `collected.json` and finds three kinds
+of conflict:
+
+| Kind | Meaning | Strength |
+|---|---|---|
+| `same-function` | two or more PRs change the same function in the same file | strong |
+| `dependency` | two or more PRs touch the same package in `pyproject.toml`, `package.json` or `requirements*.txt` | medium |
+| `same-file` | PRs edit the same file but no function in common | weak |
+
+Each conflict lists the PRs in review order with a one-line reason. The smaller PR (added plus removed lines) goes
+first, because it is quicker to review and the bigger ones rebase on it; equal sizes go oldest first. Conflicts are sorted
+strong first. Lock files are ignored.
+
+The Collector now also records `dependencyChanges` per PR, read from the added and removed lines of package files in the
+diff (`src/deps.ts`). Like the function parser it works line by line, so it can mistake a bare quoted word in a
+`pyproject.toml` list for a package. PRs whose diff was refused or whose file list hit the cap are listed in
+`incompletePrs` in `conflicts.json`, because conflicts involving them can be missed.
+
+The stage is one Omega workflow (`input`, `detect`, `final`) with its own checkpoint, `detect.checkpoint.json`, handled
+by the same resume logic as the Collector's stages. `src/night.ts` runs the Collector and then the detector. After a
+SIGKILL inside the detector, a restart makes no `gh` call, resumes the detector from its checkpoint and runs detection
+once more; after it finished, a restart skips it.
 
 ## The Omega workflow (built)
 
-The Collector runs as two Omega workflows (`@future-agi/omega-core`, `defineWorkflow` plus `AgentWorkflowRunner`).
+A night runs as three Omega workflows (`list` and `collect` for the Collector, `detect` for the Conflict Detector). The
+Collector's two are described first; the detector's is in its own section above. The Collector runs as two Omega workflows (`@future-agi/omega-core`, `defineWorkflow` plus `AgentWorkflowRunner`).
 Every step is a tool step, so no model is called and Phase 1 needs no API key.
 
 ```mermaid
@@ -111,6 +139,8 @@ SIGKILL mid-PR and checks the `gh` call counts after the restart.
 | `.omega/night-watch/<date>/collect.checkpoint.json` | latest checkpoint of the `collect` stage | no |
 | `.omega/night-watch/<date>/prs/<number>.json` | one PR: title, url, files, changed functions | no |
 | `.omega/night-watch/<date>/collected.json` | all PRs of the night, written at the end | no |
+| `.omega/night-watch/<date>/detect.checkpoint.json` | latest checkpoint of the `detect` stage | no |
+| `.omega/night-watch/<date>/conflicts.json` | the Conflict Detector's output, next to the PR data | no |
 | `runs/night-<date>.log` | readable log, one line per step | yes (`!runs/*.log` in `.gitignore`) |
 
 A night is named by its date (`--date YYYY-MM-DD`, default today). Running the same date again resumes that night;
@@ -146,4 +176,5 @@ gets `filesMayBeTruncated: true`. Tests swap in a fake `gh` (`test/fixtures/fake
 | Phase | Scope | Status |
 |---|---|---|
 | 1 | Config, Collector, checkpointed Omega workflow, run log, kill-and-resume test | built |
-| 2 and later | Conflict Detector, reviewers, Dependency Scout, Benchmarker, Judge, Fixer, Reporter, schedule, budgets | planned |
+| 2a | Conflict Detector with its own checkpoint, `conflicts.json`, kill-and-resume test | built |
+| 2b and later | reviewers, Dependency Scout, Benchmarker, Judge, Fixer, Reporter, schedule, budgets | planned |
