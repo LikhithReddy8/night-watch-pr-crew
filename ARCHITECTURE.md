@@ -1,0 +1,149 @@
+# Architecture
+
+Night Watch is a crew of agents that reviews every open PR on a target repo overnight. This page says what exists
+(**Phase 1, built**) and what is still a plan (**planned**). Nothing marked planned is in the code yet.
+
+## The crew and its handoffs
+
+```mermaid
+flowchart TD
+    GH[("GitHub target repo<br/>read with gh")]:::built
+    COL["Collector<br/>PRs, files, changed functions"]:::built
+    CD["Conflict Detector<br/>same function, competing packages"]:::planned
+    RC["Reviewer: Correctness"]:::planned
+    RS["Reviewer: Security + Observability"]:::planned
+    DS["Dependency Scout<br/>new packages"]:::planned
+    BM["Benchmarker<br/>base vs PR head"]:::planned
+    SQ[("SonarQube Cloud<br/>quality gate and issues")]:::planned
+    JG["Judge<br/>keeps backed findings, verdict per PR"]:::planned
+    FX["Fixer<br/>stacked fix PRs, never merges"]:::planned
+    RP["Reporter<br/>one-screen morning report"]:::planned
+    DISK[("Disk<br/>.omega/night-watch and runs/")]:::built
+
+    GH -->|gh pr list, view, diff| COL
+    COL -->|collected.json| CD
+    COL --> RC
+    COL --> RS
+    COL --> DS
+    COL --> BM
+    CD -->|review order, conflicts| JG
+    RC -->|findings| JG
+    RS -->|findings| JG
+    DS -->|package verdicts| JG
+    BM -->|before and after numbers| JG
+    SQ -->|issues| JG
+    JG -->|approved small fixes| FX
+    JG -->|verdicts| RP
+    FX -->|stacked PR links| RP
+    COL -.->|checkpoints, per-PR files, log| DISK
+    RP -.->|morning report| DISK
+
+    classDef built fill:#d4edda,stroke:#2e7d32,color:#000
+    classDef planned fill:#fff3cd,stroke:#b58900,stroke-dasharray: 5 5,color:#000
+```
+
+Green, solid border: built in Phase 1. Yellow, dashed border: planned.
+
+| Role | Status | Input | Output |
+|---|---|---|---|
+| Collector | built | target repo name from config | one JSON file per PR, then `collected.json` |
+| Conflict Detector | planned | `collected.json` | conflicts and a suggested review order |
+| Reviewer: Correctness | planned | one PR's diff and code | findings with evidence |
+| Reviewer: Security + Observability | planned | one PR's diff and code | findings with evidence |
+| Dependency Scout | planned | dependency changes in a PR | per-package verdicts with sources |
+| Benchmarker | planned | base commit and PR head | before and after numbers |
+| Judge | planned | all findings, Sonar issues | severity and a verdict per PR |
+| Fixer | planned | Judge-approved small fixes | stacked PRs (never merges) |
+| Reporter | planned | verdicts and the run log | `runs/morning-<date>.md` |
+
+Each role already has a subagent definition in `.tirion/agents/` for use in later phases. Those files are
+instructions only; nothing runs them yet.
+
+## The Omega workflow (built)
+
+The Collector runs as two Omega workflows (`@future-agi/omega-core`, `defineWorkflow` plus `AgentWorkflowRunner`).
+Every step is a tool step, so no model is called and Phase 1 needs no API key.
+
+```mermaid
+flowchart LR
+    subgraph S1["Stage list"]
+        I1[input] --> L[list<br/>gh pr list] --> O1[final]
+    end
+    subgraph S2["Stage collect, built from the list"]
+        I2[input] --> P1["pr-N1<br/>view + diff"] --> P2["pr-N2"] --> PN["pr-Nk"] --> O2[final]
+    end
+    O1 -->|open-prs.json| I2
+    classDef built fill:#d4edda,stroke:#2e7d32,color:#000
+    class I1,L,O1,I2,P1,P2,PN,O2 built
+```
+
+- **Stage `list`** has one step, `list`. It saves the open non-draft PR numbers to `open-prs.json`.
+- **Stage `collect`** is built from that list: one tool step per PR, chained in order. The graph is rebuilt the same
+  way on every start, because `open-prs.json` is saved before the stage runs.
+- Steps run one per superstep, and Omega takes a checkpoint after each superstep.
+- The runner's `onEvent` handler is awaited before the next step starts. It writes the checkpoint to
+  `<stage>.checkpoint.json` through a temp file and a rename, so a kill during the write leaves the previous
+  checkpoint whole.
+
+### Resume after SIGKILL
+
+On start, each stage looks for its checkpoint file:
+
+1. No checkpoint: run the stage from the start.
+2. Checkpoint in phase `finished`: skip the stage and log that it was skipped.
+3. Any other checkpoint: call `runner.resume` from it. Steps the checkpoint lists as finished do not run again.
+
+The step that was running when the process died runs once more. To keep that from costing a fetch, the
+`collect_pr` tool also checks for `prs/<number>.json` first. That file is the source of truth, so a PR saved just
+before the kill, but before its checkpoint, is still not fetched again.
+
+Omega's own tool journal is switched off (`journal: false`), because the per-PR files already give idempotence and
+the journal would refuse to re-run the in-flight step. `test/collector.test.ts` kills a real child process with
+SIGKILL mid-PR and checks the `gh` call counts after the restart.
+
+## Where state and logs live
+
+| Path | What | Committed |
+|---|---|---|
+| `night-watch.config.json` | `target` (`owner/repo`), `maxPrs`, `stateDir`, `runsDir`, `ghBin` | yes |
+| `.omega/night-watch/<date>/open-prs.json` | the PR list for the night | no (ignored) |
+| `.omega/night-watch/<date>/list.checkpoint.json` | latest checkpoint of the `list` stage | no |
+| `.omega/night-watch/<date>/collect.checkpoint.json` | latest checkpoint of the `collect` stage | no |
+| `.omega/night-watch/<date>/prs/<number>.json` | one PR: title, url, files, changed functions | no |
+| `.omega/night-watch/<date>/collected.json` | all PRs of the night, written at the end | no |
+| `runs/night-<date>.log` | readable log, one line per step | yes (`!runs/*.log` in `.gitignore`) |
+
+A night is named by its date (`--date YYYY-MM-DD`, default today). Running the same date again resumes that night;
+a new date starts a new one.
+
+Log lines look like `2026-12-20T09:47:27.835Z [collector] found 3 open non-draft PRs: #18818 #18836 #18848`. The
+log file is appended with a synchronous write per line, so a line is on disk before the next step starts.
+
+## How `gh` fits
+
+`src/gh.ts` runs the GitHub CLI with `execFile` (no shell). The Collector uses three commands, all read-only:
+
+- `gh pr list --repo <target> --state open --draft=false --limit <maxPrs> --json number,title,isDraft`
+- `gh pr view <n> --repo <target> --json number,title,url,files`
+- `gh pr diff <n> --repo <target>`
+
+Changed functions come from the diff text (`src/diff.ts`): it follows `def`, `class`, `function`, `fn` and `func`
+lines through each hunk, starting from the function context git prints on the `@@` line. It is a heuristic. It can
+miss or misattribute functions, and it lists none for changes outside a function. A PR whose diff GitHub refuses
+(very large diffs) is still saved, with `changedFunctionsError` set. `gh pr view` caps files at 100; a PR at the cap
+gets `filesMayBeTruncated: true`. Tests swap in a fake `gh` (`test/fixtures/fake-gh.mjs`), so they need no network.
+
+## How the SonarQube MCP tools fit
+
+- **Today:** SonarQube Cloud (org `likhithreddy8`, project `LikhithReddy8_night-watch-pr-crew`) is the quality gate
+  for this repo. During development, the SonarQube MCP tools in Tirion are used to read the project's issues and
+  quality gate status after each push.
+- **Planned:** the Judge reads Sonar issues through the same MCP tools (its subagent file already lists them) and
+  uses them as one kind of check that backs a finding.
+
+## Phases
+
+| Phase | Scope | Status |
+|---|---|---|
+| 1 | Config, Collector, checkpointed Omega workflow, run log, kill-and-resume test | built |
+| 2 and later | Conflict Detector, reviewers, Dependency Scout, Benchmarker, Judge, Fixer, Reporter, schedule, budgets | planned |

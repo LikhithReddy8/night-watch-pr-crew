@@ -11,6 +11,7 @@ Built for the [WeMakeDevs Night Shift hackathon](https://www.wemakedevs.org/hack
 (Dec 17 to 23, 2026). Team id: `TXWGVB`.
 
 > Status: work in progress. Everything below is the plan until the matching section says otherwise.
+> Design, the Omega workflow and what is built vs planned: [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## The crew
 
@@ -41,11 +42,24 @@ See [docs/judging-map.md](docs/judging-map.md) for the feature-by-feature map wi
 - **Tirion** is the main build tool. The project's source code is written in Tirion sessions.
 - **Claude Code** was used for research, setup and planning only (reading docs, choosing the target repo,
   repo scaffolding, config). It did not write the project's source code. Any exception is listed here.
-- Model used inside Tirion: to be filled in once configured.
+- Model used inside Tirion: Claude Sonnet 5.5 via the Claude plan.
 
 ## Run it
 
-To be filled in as the crew is built.
+Phase 1 (Collector) works today. It needs Node 22.18+ and the GitHub CLI (`gh auth login`).
+
+```bash
+npm install
+npm run collect                       # uses night-watch.config.json
+npm run collect -- --date 2026-12-20  # same date = resume that night
+npm test
+```
+
+Change `"target"` in `night-watch.config.json` to watch any other repo. Checkpoints and per-PR data go to
+`.omega/night-watch/<date>/`; the readable log goes to `runs/night-<date>.log`. Kill the process with SIGKILL and
+run the same command again: it resumes from the last checkpoint and does not re-fetch PRs already saved.
+
+The rest of the crew is planned.
 
 ## License
 
