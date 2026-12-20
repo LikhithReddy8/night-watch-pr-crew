@@ -43,8 +43,9 @@ function nodeEnv(extra: Record<string, string>): NodeJS.ProcessEnv {
   return { ...process.env, ...extra };
 }
 
-function runCli(args: string[], env: NodeJS.ProcessEnv) {
-  const child = spawn(process.execPath, [CLI, ...args], { env, stdio: ["ignore", "pipe", "pipe"], detached: true });
+/** Run the CLI with `cwd` as its working folder: the config file must be inside it. */
+function runCli(args: string[], env: NodeJS.ProcessEnv, cwd: string) {
+  const child = spawn(process.execPath, [CLI, ...args], { env, cwd, stdio: ["ignore", "pipe", "pipe"], detached: true });
   let output = "";
   child.stdout.on("data", (chunk: Buffer) => (output += chunk.toString()));
   child.stderr.on("data", (chunk: Buffer) => (output += chunk.toString()));
@@ -154,7 +155,7 @@ test("SIGKILL mid-run, then restart: resumes and does not re-fetch PRs already d
   const args = ["--config", configFile, "--date", DATE];
 
   // First process: PR #3's diff hangs, so the process is killed while PR #3 is in flight.
-  const first = runCli(args, nodeEnv({ FAKE_GH_LOG: ghLog, FAKE_GH_STALL_PR: "3", FAKE_GH_STALL_MARKER: marker }));
+  const first = runCli(args, nodeEnv({ FAKE_GH_LOG: ghLog, FAKE_GH_STALL_PR: "3", FAKE_GH_STALL_MARKER: marker }), dir);
   await waitFor(marker);
   // Kill the whole process group, so the stalled fake gh child dies with the CLI instead of lingering.
   process.kill(-(first.child.pid as number), "SIGKILL");
@@ -170,7 +171,7 @@ test("SIGKILL mid-run, then restart: resumes and does not re-fetch PRs already d
   assert.equal(countCalls(before, "view", 2), 1);
 
   // Second process: same config and date, nothing stalls.
-  const second = runCli(args, nodeEnv({ FAKE_GH_LOG: ghLog }));
+  const second = runCli(args, nodeEnv({ FAKE_GH_LOG: ghLog }), dir);
   const resumed = await second.exited;
   assert.equal(resumed.code, 0, resumed.output);
   assert.match(resumed.output, /Collected 3 open PRs from example\/repo/);

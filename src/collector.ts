@@ -1,5 +1,3 @@
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
 import {
   AgentWorkflowRunner,
   createOmega,
@@ -16,6 +14,8 @@ import type { NightWatchConfig } from "./config.ts";
 import { parseChangedFunctions } from "./diff.ts";
 import { createGh, type GhRunner } from "./gh.ts";
 import { createRunLog, type LogFn } from "./log.ts";
+import { SafeRoot } from "./safe-fs.ts";
+import { parseNightDate, parsePrNumber } from "./validate.ts";
 
 export interface PrFile {
   path: string;
@@ -53,14 +53,12 @@ export interface CollectorResult {
 
 const GH_FILE_CAP = 100;
 
-function writeJsonAtomic(file: string, value: unknown): void {
-  const temp = `${file}.tmp`;
-  writeFileSync(temp, JSON.stringify(value, null, 2));
-  renameSync(temp, file);
+function writeJsonAtomic(state: SafeRoot, file: string, value: unknown): void {
+  state.writeAtomic(file, JSON.stringify(value, null, 2));
 }
 
-function readJson<T>(file: string): T {
-  return JSON.parse(readFileSync(file, "utf8")) as T;
+function readJson<T>(state: SafeRoot, file: string): T {
+  return JSON.parse(state.read(file)) as T;
 }
 
 function countFunctions(record: PrRecord): number {
@@ -97,7 +95,7 @@ export async function listOpenPrs(gh: GhRunner, config: NightWatchConfig): Promi
   const items = JSON.parse(out) as RawListItem[];
   return items
     .filter((item) => item.isDraft !== true)
-    .map((item) => ({ number: item.number, title: item.title }))
+    .map((item) => ({ number: parsePrNumber(item.number), title: String(item.title) }))
     .sort((a, b) => a.number - b.number);
 }
 
@@ -131,6 +129,7 @@ export async function fetchPr(gh: GhRunner, config: NightWatchConfig, number: nu
   };
 }
 
+/** Paths of one night's files, relative to the state folder. `date` is already validated. */
 interface Night {
   dir: string;
   prsDir: string;
@@ -140,15 +139,14 @@ interface Night {
   collectedFile: string;
 }
 
-function nightPaths(config: NightWatchConfig, date: string): Night {
-  const dir = join(config.stateDir, date);
+function nightPaths(date: string): Night {
   return {
-    dir,
-    prsDir: join(dir, "prs"),
-    listFile: join(dir, "open-prs.json"),
-    listCheckpoint: join(dir, "list.checkpoint.json"),
-    collectCheckpoint: join(dir, "collect.checkpoint.json"),
-    collectedFile: join(dir, "collected.json"),
+    dir: date,
+    prsDir: `${date}/prs`,
+    listFile: `${date}/open-prs.json`,
+    listCheckpoint: `${date}/list.checkpoint.json`,
+    collectCheckpoint: `${date}/collect.checkpoint.json`,
+    collectedFile: `${date}/collected.json`,
   };
 }
 
@@ -157,6 +155,7 @@ interface Context {
   gh: GhRunner;
   log: LogFn;
   night: Night;
+  state: SafeRoot;
 }
 
 function buildTools(ctx: Context) {
@@ -166,7 +165,7 @@ function buildTools(ctx: Context) {
     execute: async () => {
       ctx.log("collector", `listing open non-draft PRs on ${ctx.config.target}`);
       const prs = await listOpenPrs(ctx.gh, ctx.config);
-      writeJsonAtomic(ctx.night.listFile, prs);
+      writeJsonAtomic(ctx.state, ctx.night.listFile, prs);
       ctx.log("collector", `found ${prs.length} open non-draft PRs: ${prs.map((pr) => `#${pr.number}`).join(" ") || "none"}`);
       return { count: prs.length, numbers: prs.map((pr) => pr.number) };
     },
@@ -176,18 +175,19 @@ function buildTools(ctx: Context) {
     name: "collect_pr",
     description: "Fetch one PR's files and changed functions and save them to disk.",
     inputSchema: { number: "number" },
-    execute: async ({ number }: { number: number }) => {
-      const file = join(ctx.night.prsDir, `${number}.json`);
+    execute: async (input: { number: number }) => {
+      const number = parsePrNumber(input.number);
+      const file = `${ctx.night.prsDir}/${number}.json`;
       // The saved file is the source of truth: a PR saved before a crash is never fetched again, even if the
       // checkpoint that would have recorded it was not written yet.
-      if (existsSync(file)) {
-        const saved = readJson<PrRecord>(file);
+      if (ctx.state.exists(file)) {
+        const saved = readJson<PrRecord>(ctx.state, file);
         ctx.log("collector", `PR #${number}: already saved, not fetching again`);
         return { number, files: saved.files.length, functions: countFunctions(saved), cached: true };
       }
       ctx.log("collector", `PR #${number}: fetching files and diff`);
       const record = await fetchPr(ctx.gh, ctx.config, number);
-      writeJsonAtomic(file, record);
+      writeJsonAtomic(ctx.state, file, record);
       const functions = countFunctions(record);
       const note = record.changedFunctionsError ? ` (diff unavailable: ${record.changedFunctionsError})` : "";
       ctx.log("collector", `PR #${number}: saved ${record.files.length} files, ${functions} changed functions${note}`);
@@ -198,7 +198,7 @@ function buildTools(ctx: Context) {
 }
 
 /** Save each checkpoint to disk as the run takes it, and log every step event. Awaited by the runner before the next step. */
-function eventHandler(stage: string, checkpointFile: string, log: LogFn) {
+function eventHandler(stage: string, state: SafeRoot, checkpointFile: string, log: LogFn) {
   return (event: AgentWorkflowStreamEvent) => {
     switch (event.kind) {
       case "workflow.step.started":
@@ -212,7 +212,7 @@ function eventHandler(stage: string, checkpointFile: string, log: LogFn) {
         break;
       case "workflow.checkpointed":
         if (event.checkpoint) {
-          writeJsonAtomic(checkpointFile, event.checkpoint);
+          writeJsonAtomic(state, checkpointFile, event.checkpoint);
           log(stage, `checkpoint saved: superstep ${event.checkpoint.superstep}, ${event.checkpoint.phase}`);
         }
         break;
@@ -226,14 +226,15 @@ interface StageOptions {
   stage: string;
   workflow: AgentWorkflow;
   tools: ReturnType<typeof buildTools>[keyof ReturnType<typeof buildTools>][];
+  state: SafeRoot;
   checkpointFile: string;
   log: LogFn;
 }
 
 /** Run a workflow stage, or resume it from its saved checkpoint. Returns the last checkpoint on disk. */
 async function runStage(options: StageOptions): Promise<AgentWorkflowCheckpoint> {
-  const { stage, workflow, checkpointFile, log } = options;
-  const saved = existsSync(checkpointFile) ? readJson<AgentWorkflowCheckpoint>(checkpointFile) : undefined;
+  const { stage, workflow, state, checkpointFile, log } = options;
+  const saved = state.exists(checkpointFile) ? readJson<AgentWorkflowCheckpoint>(state, checkpointFile) : undefined;
   if (saved?.phase === "finished") {
     log(stage, `already finished (checkpoint ${saved.id}), skipping`);
     return saved;
@@ -241,7 +242,7 @@ async function runStage(options: StageOptions): Promise<AgentWorkflowCheckpoint>
   const app = createOmega({ tools: options.tools });
   const runner = new AgentWorkflowRunner({
     runtime: app.runtime,
-    onEvent: eventHandler(stage, checkpointFile, log),
+    onEvent: eventHandler(stage, state, checkpointFile, log),
     // Pull requests run one per superstep; the default cap of 64 would stop a busy repo.
     maxSupersteps: workflow.nodes.length + 8,
     // Idempotence comes from the per-PR files, not from Omega's tool journal.
@@ -262,7 +263,7 @@ async function runStage(options: StageOptions): Promise<AgentWorkflowCheckpoint>
     throw new Error(`Stage ${stage} ${run.status}: ${detail}`);
   }
   log(stage, `succeeded in ${run.supersteps} supersteps`);
-  return readJson<AgentWorkflowCheckpoint>(checkpointFile);
+  return readJson<AgentWorkflowCheckpoint>(state, checkpointFile);
 }
 
 export interface CollectorOptions {
@@ -280,22 +281,24 @@ export interface CollectorOptions {
  * that list, one tool step per PR, so a restart resumes at the first PR that was not finished.
  */
 export async function runCollector(options: CollectorOptions): Promise<CollectorResult> {
-  const { config, date } = options;
-  const night = nightPaths(config, date);
-  mkdirSync(night.prsDir, { recursive: true });
+  const { config } = options;
+  const date = parseNightDate(options.date);
+  const night = nightPaths(date);
+  const state = SafeRoot.open(config.stateDir);
+  state.mkdir(night.prsDir);
   const { log, file: logFile } = createRunLog(config.runsDir, date);
   const gh = options.gh ?? createGh(config.ghBin);
-  const ctx: Context = { config, gh, log, night };
+  const ctx: Context = { config, gh, log, night, state };
   const { listPrs, collectPr } = buildTools(ctx);
 
-  log("collector", `night ${date}: target ${config.target}, state in ${night.dir}`);
+  log("collector", `night ${date}: target ${config.target}`);
 
   const listWorkflow = defineWorkflow({
     name: "night-watch-list",
     steps: [inputStep(), toolStep("list", listPrs, { arguments: {} }), outputStep()],
   });
-  await runStage({ stage: "list", workflow: listWorkflow.workflow, tools: [listPrs], checkpointFile: night.listCheckpoint, log });
-  const prs = readJson<OpenPr[]>(night.listFile);
+  await runStage({ stage: "list", workflow: listWorkflow.workflow, tools: [listPrs], state, checkpointFile: night.listCheckpoint, log });
+  const prs = readJson<OpenPr[]>(state, night.listFile).map((pr) => ({ ...pr, number: parsePrNumber(pr.number) }));
 
   if (prs.length > 0) {
     const collectWorkflow = defineWorkflow({
@@ -306,13 +309,20 @@ export async function runCollector(options: CollectorOptions): Promise<Collector
         outputStep(),
       ],
     });
-    await runStage({ stage: "collect", workflow: collectWorkflow.workflow, tools: [collectPr], checkpointFile: night.collectCheckpoint, log });
+    await runStage({ stage: "collect", workflow: collectWorkflow.workflow, tools: [collectPr], state, checkpointFile: night.collectCheckpoint, log });
   } else {
     log("collector", "no open non-draft PRs, nothing to collect");
   }
 
-  const records = prs.map((pr) => readJson<PrRecord>(join(night.prsDir, `${pr.number}.json`)));
-  writeJsonAtomic(night.collectedFile, { date, target: config.target, prs: records });
+  const records = prs.map((pr) => readJson<PrRecord>(state, `${night.prsDir}/${pr.number}.json`));
+  writeJsonAtomic(state, night.collectedFile, { date, target: config.target, prs: records });
   log("collector", `done: ${records.length} PRs written to ${night.collectedFile}`);
-  return { status: "succeeded", date, target: config.target, prs: records, collectedFile: night.collectedFile, logFile };
+  return {
+    status: "succeeded",
+    date,
+    target: config.target,
+    prs: records,
+    collectedFile: state.path(night.collectedFile),
+    logFile,
+  };
 }

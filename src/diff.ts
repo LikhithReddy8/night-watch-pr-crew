@@ -13,7 +13,7 @@ interface Definition {
 const DEFINITION_PATTERNS: readonly RegExp[] = [
   /^(\s*)(?:async\s+)?def\s+([A-Za-z_]\w*)/,
   /^(\s*)(?:export\s+)?(?:default\s+)?(?:abstract\s+)?class\s+([A-Za-z_$][\w$]*)/,
-  /^(\s*)(?:export\s+)?(?:default\s+)?(?:async\s+)?function\s*\*?\s*([A-Za-z_$][\w$]*)/,
+  /^(\s*)(?:export\s+)?(?:default\s+)?(?:async\s+)?function(?:\s*\*\s*|\s+)([A-Za-z_$][\w$]*)/,
   /^(\s*)(?:pub(?:\([^)]*\))?\s+)?(?:async\s+)?(?:unsafe\s+)?fn\s+([A-Za-z_]\w*)/,
   /^(\s*)func\s+(?:\([^)]*\)\s*)?([A-Za-z_]\w*)/,
 ];

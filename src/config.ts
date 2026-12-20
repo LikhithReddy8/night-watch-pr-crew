@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { dirname, extname } from "node:path";
+import { resolveInside } from "./safe-fs.ts";
 
 export interface NightWatchConfig {
   /** `owner/repo` of the repository to watch. */
@@ -23,7 +24,7 @@ function text(raw: Record<string, unknown>, key: string, fallback: string): stri
   return value;
 }
 
-/** Validate a parsed config object. Relative paths resolve against `baseDir`. */
+/** Validate a parsed config object. `stateDir` and `runsDir` resolve against `baseDir` and may not leave it. */
 export function parseConfig(raw: unknown, baseDir: string): NightWatchConfig {
   if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
     throw new Error("Config must be a JSON object.");
@@ -40,14 +41,16 @@ export function parseConfig(raw: unknown, baseDir: string): NightWatchConfig {
   return {
     target,
     maxPrs,
-    stateDir: resolve(baseDir, text(record, "stateDir", ".omega/night-watch")),
-    runsDir: resolve(baseDir, text(record, "runsDir", "runs")),
+    stateDir: resolveInside(baseDir, text(record, "stateDir", ".omega/night-watch")),
+    runsDir: resolveInside(baseDir, text(record, "runsDir", "runs")),
     ghBin: text(record, "ghBin", "gh"),
   };
 }
 
+/** Read a config file. It must be a `.json` file inside the folder the program was started from. */
 export function loadConfig(path: string): NightWatchConfig {
-  const file = resolve(path);
+  if (extname(path).toLowerCase() !== ".json") throw new Error("The config file must be a .json file.");
+  const file = resolveInside(process.cwd(), path);
   let raw: unknown;
   try {
     raw = JSON.parse(readFileSync(file, "utf8"));
