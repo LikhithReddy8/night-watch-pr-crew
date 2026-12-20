@@ -25,7 +25,9 @@ function scratch(t: TestContext) {
     ghBin: FAKE_GH,
   };
   const configFile = join(dir, "night-watch.config.json");
-  writeFileSync(configFile, JSON.stringify(config));
+  // The file on disk uses folders relative to itself, as a real config does: the CLI resolves the config's real path
+  // (on macOS /var is a link to /private/var), and absolute paths written through the link would fall outside it.
+  writeFileSync(configFile, JSON.stringify({ ...config, stateDir: "state", runsDir: "runs" }));
   return { dir, config, configFile, ghLog: join(dir, "gh-calls.jsonl"), marker: join(dir, "stalled") };
 }
 
