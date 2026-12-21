@@ -15,9 +15,9 @@ flowchart TD
     DS["Dependency Scout<br/>new packages"]:::planned
     BM["Benchmarker<br/>base vs PR head"]:::planned
     SQ[("SonarQube Cloud<br/>quality gate and issues")]:::planned
-    JG["Judge<br/>keeps backed findings, verdict per PR"]:::planned
+    JG["Judge<br/>keeps backed findings, verdict per PR"]:::built
     FX["Fixer<br/>stacked fix PRs, never merges"]:::planned
-    RP["Reporter<br/>one-screen morning report"]:::planned
+    RP["Reporter<br/>one-screen morning report"]:::built
     DISK[("Disk<br/>.omega/night-watch and runs/")]:::built
 
     GH -->|gh pr list, view, diff| COL
@@ -37,6 +37,7 @@ flowchart TD
     FX -->|stacked PR links| RP
     COL -.->|checkpoints, per-PR files, log| DISK
     CD -.->|conflicts.json, checkpoint, log| DISK
+    JG -.->|judge.json, judgments, checkpoint, log| DISK
     RP -.->|morning report| DISK
 
     classDef built fill:#d4edda,stroke:#2e7d32,color:#000
@@ -53,9 +54,9 @@ Green, solid border: built (Phase 1, then the Conflict Detector). Yellow, dashed
 | Reviewer: Security + Observability | planned | one PR's diff and code | findings with evidence |
 | Dependency Scout | planned | dependency changes in a PR | per-package verdicts with sources |
 | Benchmarker | planned | base commit and PR head | before and after numbers |
-| Judge | planned | all findings, Sonar issues | severity and a verdict per PR |
+| Judge | built | the reviewers' findings, saved diffs, `conflicts.json` | `judge.json`: a verdict per PR (`ok`, `needs-look`, `blocking`) with reason and evidence |
 | Fixer | planned | Judge-approved small fixes | stacked PRs (never merges) |
-| Reporter | planned | verdicts and the run log | `runs/morning-<date>.md` |
+| Reporter | built | `judge.json`, `conflicts.json`, the run log | `runs/<date>/morning-report.md` and `.html`; optionally one GitHub Issue on our own repo |
 
 Each role already has a subagent definition in `.tirion/agents/` for use in later phases. Those files are
 instructions only; nothing runs them yet. The built Conflict Detector is plain code in `src/conflicts.ts`, not a
@@ -85,6 +86,50 @@ The stage is one Omega workflow (`input`, `detect`, `final`) with its own checkp
 by the same resume logic as the Collector's stages. `src/night.ts` runs the Collector and then the detector. After a
 SIGKILL inside the detector, a restart makes no `gh` call, resumes the detector from its checkpoint and runs detection
 once more; after it finished, a restart skips it.
+
+## The Judge (built)
+
+The stage after the reviewers (`src/judging.ts` holds the rules, `src/judge.ts` the stage). It makes no model call and
+no `gh` call: it reads only files the earlier stages saved (`collected.json`, `conflicts.json`, `reviews/`, `diffs/`).
+
+- **A finding is kept only if its quoted line is in the saved diff**, the exact text the reviewers saw. The quote must be an
+  added or context line (a removed line or a file header does not count). It must be a whole line, or at least 12
+  characters that are part of a line or of lines in a row. Spacing is ignored. A finding whose quote is real but sits in
+  another file than the one it names is kept, with a note. Anything else is dropped and listed with its reason
+  (`quote-not-in-diff`, `no-saved-diff`, `no-quote`), so the report can say what was dropped.
+- **Duplicates are merged**: findings that quote the same line of the same file become one, with the highest severity and
+  every reviewer's id. Observability and missing-test findings are capped at `major`.
+- **Verdicts**: `blocking` if a kept finding is a blocker. Otherwise `needs-look` if a kept finding is major, if the PR is in
+  a same-function or dependency conflict, or if it was not fully reviewed (a reviewer has no saved review or a failed one, or
+  the diff was cut at `maxDiffChars`). Otherwise `ok`. A PR no reviewer reviewed is never `ok`. A same-file conflict is a note only.
+  Each verdict carries `reason` (one line), every reason, the kept findings with their quote and its line in the saved diff,
+  the dropped findings, the conflicts and the review coverage.
+- **Not used yet**: Dependency Scout verdicts, benchmark numbers and SonarQube issues. The report says so.
+
+One Omega workflow (`input`, one `judge-<pr>` step per PR, `verdicts`, `final`) with its own checkpoint,
+`judge.checkpoint.json`, handled by `runStage` like the reviewers'. Each PR's verdict is saved to `judgments/<pr>.json`,
+the source of truth: after a SIGKILL a restart skips the PRs already judged, judges the interrupted one again, and then
+writes `judge.json`. `test/judge.test.ts` kills a real child process inside the Judge and counts calls.
+
+## The Reporter (built)
+
+The last stage (`src/report.ts` builds and renders, `src/reporter.ts` is the stage). It reads `judge.json`,
+`conflicts.json`, the spend file and the run log, and writes two files in `runs/<date>/`:
+
+- `morning-report.md`: groups Blocking, Needs a look and OK, then Conflicts, What went wrong (reviewers that failed or did not
+  run, plus problem lines from the run log) and Not checked. One line per PR, with at most three findings under a PR that needs attention.
+- `morning-report.html`: the same content as one page with its style inline, a Content-Security-Policy that allows nothing
+  else, no script and no external file.
+
+PR titles, file names and quotes are untrusted text: they are cleaned to one line and escaped, and a PR link is shown only
+if it is `https`. The report stage has its own checkpoint (`report.checkpoint.json`).
+
+**GitHub Issue (off by default).** `npm run collect -- --issue owner/repo` posts the Markdown report as one issue on that
+repository, which must be our own and not the watched one (refused if it is the target). It is a second workflow with its own
+checkpoint (`report-issue.checkpoint.json`), so turning it on after the report was written still works. `report-issue.json`
+records the issue, and before creating one the stage looks for an issue with the same title, so a restart does not post twice
+(a kill between the create and the saved record is covered only as far as GitHub's search has already indexed the issue).
+If `gh issue create` fails, the stage fails and a restart tries again.
 
 ## The Omega workflow (built)
 
@@ -141,6 +186,11 @@ SIGKILL mid-PR and checks the `gh` call counts after the restart.
 | `.omega/night-watch/<date>/collected.json` | all PRs of the night, written at the end | no |
 | `.omega/night-watch/<date>/detect.checkpoint.json` | latest checkpoint of the `detect` stage | no |
 | `.omega/night-watch/<date>/conflicts.json` | the Conflict Detector's output, next to the PR data | no |
+| `.omega/night-watch/<date>/judge.checkpoint.json` | latest checkpoint of the `judge` stage | no |
+| `.omega/night-watch/<date>/judgments/<number>.json` | one PR's verdict, saved as soon as it is judged | no |
+| `.omega/night-watch/<date>/judge.json` | every verdict with reason and evidence | no |
+| `.omega/night-watch/<date>/report.checkpoint.json`, `report-issue.checkpoint.json`, `report-issue.json` | the Reporter's checkpoints and the issue record | no |
+| `runs/<date>/morning-report.md`, `morning-report.html` | the morning report | yes |
 | `runs/night-<date>.log` | readable log, one line per step | yes (`!runs/*.log` in `.gitignore`) |
 
 A night is named by its date (`--date YYYY-MM-DD`, default today). Running the same date again resumes that night;
@@ -177,4 +227,5 @@ gets `filesMayBeTruncated: true`. Tests swap in a fake `gh` (`test/fixtures/fake
 |---|---|---|
 | 1 | Config, Collector, checkpointed Omega workflow, run log, kill-and-resume test | built |
 | 2a | Conflict Detector with its own checkpoint, `conflicts.json`, kill-and-resume test | built |
-| 2b and later | reviewers, Dependency Scout, Benchmarker, Judge, Fixer, Reporter, schedule, budgets | planned |
+| 2c | Judge and Reporter, each with its own checkpoint; Judge kill-and-resume test | built |
+| 2b and later | Dependency Scout, Benchmarker, Fixer, schedule, budgets (reviewers: see their own section) | planned |

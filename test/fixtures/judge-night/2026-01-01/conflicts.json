@@ -1,0 +1,21 @@
+{
+  "date": "2026-01-01",
+  "target": "example/repo",
+  "prCount": 5,
+  "counts": { "same-function": 1, "dependency": 0, "same-file": 1 },
+  "incompletePrs": [14],
+  "conflicts": [
+    {
+      "kind": "same-function",
+      "subject": "src/retry.py::run",
+      "reviewOrder": [13, 10],
+      "reason": "#10 and #13 both change run in src/retry.py; review #13 first (smallest, 2 changed lines vs 11)"
+    },
+    {
+      "kind": "same-file",
+      "subject": "README.md",
+      "reviewOrder": [12, 14],
+      "reason": "#12 and #14 both edit README.md; review #12 first (smallest, 1 changed lines vs 1300)"
+    }
+  ]
+}

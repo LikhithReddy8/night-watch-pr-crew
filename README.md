@@ -23,9 +23,9 @@ Built for the [WeMakeDevs Night Shift hackathon](https://www.wemakedevs.org/hack
 | Reviewer: Security + Observability | Security fixes, missing logs and metrics |
 | Dependency Scout | Checks new packages: maintenance, known vulnerabilities, license, alternatives |
 | Benchmarker | Runs the same benchmark on base and PR head, reports the change |
-| Judge | Keeps only findings backed by a check, sets severity, gives each PR a verdict |
+| Judge | Keeps only findings whose quoted line is in the saved diff, merges them with the conflicts, gives each PR a verdict (ok, needs-look, blocking) with its reason and evidence. Makes no model call |
 | Fixer | Opens stacked PRs for small, mechanical fixes and small bug or feature asks. Never merges |
-| Reporter | One-screen morning report: ready, needs fixes, conflicts, needs a decision |
+| Reporter | One-screen morning report (`runs/<date>/morning-report.md` and `.html`): blocking, needs a look, ok, conflicts, what went wrong, what was not checked. Optional GitHub Issue on our own repo, off by default |
 
 ## How it uses the three required tools
 
@@ -58,6 +58,9 @@ npm test
 Change `"target"` in `night-watch.config.json` to watch any other repo. Checkpoints and per-PR data go to
 `.omega/night-watch/<date>/`; the readable log goes to `runs/night-<date>.log`. Kill the process with SIGKILL and
 run the same command again: it resumes from the last checkpoint and does not re-fetch PRs already saved.
+
+The morning report is written to `runs/<date>/morning-report.md` and `morning-report.html`. To also post it as one
+GitHub Issue on our own repository, pass `--issue owner/repo` (never the watched repo; off unless given).
 
 The rest of the crew is planned.
 

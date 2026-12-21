@@ -1,0 +1,12 @@
+{
+  "pr": 11, "reviewer": "security-observability", "status": "ok", "diffTruncated": false, "rejectedFindings": 0,
+  "reviewedAt": "2026-01-01T02:00:03.000Z",
+  "findings": [
+    {
+      "id": "security-observability-11-1", "reviewer": "security-observability", "pr": 11, "kind": "security",
+      "file": "src/db.py", "line": 5, "severity": "blocker", "title": "SQL injection through the user name",
+      "detail": "The name is placed inside the SQL text.",
+      "evidence": "cur.execute(f\"SELECT * FROM users WHERE name = '{name}'\")", "mechanicalFix": true
+    }
+  ]
+}

@@ -15,11 +15,17 @@ try {
     options: {
       config: { type: "string", default: "night-watch.config.json" },
       date: { type: "string" },
+      // Off unless given: post the morning report as a GitHub Issue on OUR OWN repository (never the watched one).
+      issue: { type: "string" },
     },
   });
   const date = parseNightDate(values.date ?? todayStamp());
   const config = loadConfig(values.config);
-  const { collected, detected, reviewed } = await runNight({ config, date });
+  const { collected, detected, reviewed, judged, reported } = await runNight({
+    config,
+    date,
+    ...(values.issue === undefined ? {} : { issueRepo: values.issue }),
+  });
   say(console.log, `Collected ${collected.prs.length} open PRs from ${collected.target}`);
   say(console.log, `Found ${detected.conflicts.length} conflicts`);
   say(
@@ -28,6 +34,12 @@ try {
       ? "Reviewers skipped: set reviewModel in the config to enable them"
       : `Reviewed ${reviewed.reviews.length} (PR, reviewer) pairs, spent $${reviewed.spentUsd.toFixed(4)} of $${reviewed.maxSpendUsd.toFixed(2)}`,
   );
+  say(
+    console.log,
+    `Judged ${judged.verdicts.length} PRs: ${judged.counts.blocking} blocking, ${judged.counts["needs-look"]} needs-look, ${judged.counts.ok} ok`,
+  );
+  say(console.log, `Morning report: ${relative(process.cwd(), reported.markdownFile)} and ${relative(process.cwd(), reported.htmlFile)}`);
+  if (reported.issue) say(console.log, `Issue: ${reported.issue.url}`);
   say(console.log, `Data: ${relative(process.cwd(), collected.collectedFile)}`);
   say(console.log, `Conflicts: ${relative(process.cwd(), detected.conflictsFile)}`);
   say(console.log, `Log:  ${relative(process.cwd(), collected.logFile)}`);
