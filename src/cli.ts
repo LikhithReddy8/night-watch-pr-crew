@@ -39,6 +39,7 @@ try {
     `Judged ${judged.verdicts.length} PRs: ${judged.counts.blocking} blocking, ${judged.counts["needs-look"]} needs-look, ${judged.counts.ok} ok`,
   );
   say(console.log, `Morning report: ${relative(process.cwd(), reported.markdownFile)} and ${relative(process.cwd(), reported.htmlFile)}`);
+  if (reported.email !== "off") say(console.log, reported.email === "sent" ? "Email: morning report sent" : "Email: not sent (see the run log); the night is unaffected");
   if (reported.issue) say(console.log, `Issue: ${reported.issue.url}`);
   say(console.log, `Data: ${relative(process.cwd(), collected.collectedFile)}`);
   say(console.log, `Conflicts: ${relative(process.cwd(), detected.conflictsFile)}`);

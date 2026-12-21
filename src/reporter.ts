@@ -2,6 +2,7 @@ import { defineWorkflow, inputStep, outputStep, tool, toolStep } from "@future-a
 import { nightPaths, readJson, runStage, writeJsonAtomic } from "./collector.ts";
 import type { NightWatchConfig } from "./config.ts";
 import type { ConflictsFile } from "./detector.ts";
+import { GMAIL, loadEmailCredentials, redactCredentials, sendMail, type EmailCredentials, type SmtpServer } from "./email.ts";
 import { createGh, type GhRunner } from "./gh.ts";
 import { judgePaths, type JudgeFile } from "./judge.ts";
 import { createRunLog, type LogFn } from "./log.ts";
@@ -20,6 +21,8 @@ export function reporterStatePaths(date: string) {
     checkpoint: `${date}/report.checkpoint.json`,
     issueCheckpoint: `${date}/report-issue.checkpoint.json`,
     issueFile: `${date}/report-issue.json`,
+    emailCheckpoint: `${date}/report-email.checkpoint.json`,
+    emailFile: `${date}/report-email.json`,
   };
 }
 
@@ -37,6 +40,15 @@ export interface ReporterOptions {
   gh?: GhRunner;
   /** `owner/repo` of OUR OWN repository to post the report to as one GitHub Issue. Without it no issue is opened. */
   issueRepo?: string;
+  /** Replace the mail server (tests). The default is smtp.gmail.com on port 465. Only used when `config.emailEnvFile` is set. */
+  smtp?: SmtpServer;
+}
+
+/** `off`: no `emailEnvFile`. `sent`: the mail went out (now or in an earlier run). `failed`: it did not; the night goes on and a rerun tries again. */
+export type EmailOutcome = "off" | "sent" | "failed";
+
+export function emailSubject(date: string, target: string): string {
+  return `Night Watch morning report ${date} - ${target}`;
 }
 
 export interface ReportResult {
@@ -44,6 +56,7 @@ export interface ReportResult {
   date: string;
   markdownFile: string;
   htmlFile: string;
+  email: EmailOutcome;
   /** Set when an issue was requested. */
   issue?: IssueRecord;
 }
@@ -110,6 +123,65 @@ async function openIssue(ctx: IssueContext): Promise<IssueRecord> {
   return record;
 }
 
+interface EmailContext {
+  log: LogFn;
+  state: SafeRoot;
+  runs: SafeRoot;
+  date: string;
+  target: string;
+  envFile: string;
+  server: SmtpServer;
+}
+
+/**
+ * Email the report as its own stage with its own checkpoint. The credentials are read from the env file only inside the
+ * send step, kept in memory, and every error is redacted against them before it is thrown or logged. `report-email.json`
+ * holds no address and no secret, only that the mail went out, so a resume never sends it twice. A failed send is logged and
+ * returned as `failed`: it never fails the night, and the next run tries it again.
+ */
+async function emailReport(ctx: EmailContext): Promise<EmailOutcome> {
+  const statePaths = reporterStatePaths(ctx.date);
+  const sendTool = tool({
+    name: "send_email",
+    description: "Email the morning report: the HTML page and the Markdown text, unless it was already sent for this night.",
+    execute: async (): Promise<Record<string, string | number | boolean>> => {
+      if (ctx.state.exists(statePaths.emailFile)) {
+        ctx.log("reporter", "email already sent, not sending another");
+        return { sent: true, cached: true };
+      }
+      let credentials: EmailCredentials | undefined;
+      try {
+        credentials = loadEmailCredentials(ctx.envFile);
+        const paths = reportPaths(ctx.date);
+        await sendMail(ctx.server, credentials, {
+          fromName: "Night Watch",
+          subject: emailSubject(ctx.date, ctx.target),
+          text: ctx.runs.read(paths.markdown),
+          html: ctx.runs.read(paths.html),
+        });
+      } catch (error) {
+        const text = error instanceof Error ? error.message : String(error);
+        throw new Error(credentials === undefined ? text : redactCredentials(text, credentials));
+      }
+      const recipients = credentials.to.length;
+      writeJsonAtomic(ctx.state, statePaths.emailFile, { sentAt: new Date().toISOString(), recipients });
+      ctx.log("reporter", `emailed the morning report to ${recipients} recipient${recipients === 1 ? "" : "s"}`);
+      return { sent: true, recipients, cached: false };
+    },
+  });
+  const workflow = defineWorkflow({
+    name: "night-watch-report-email",
+    steps: [inputStep(), toolStep("email", sendTool, { arguments: {} }), outputStep()],
+  });
+  try {
+    await runStage({ stage: "report-email", workflow: workflow.workflow, tools: [sendTool], state: ctx.state, checkpointFile: statePaths.emailCheckpoint, log: ctx.log });
+  } catch (error) {
+    ctx.log("reporter", `email not sent, the night goes on and a rerun will try again: ${error instanceof Error ? error.message : String(error)}`);
+    return "failed";
+  }
+  return ctx.state.exists(statePaths.emailFile) ? "sent" : "failed";
+}
+
 /**
  * The Reporter: the last stage. It reads the Judge's `judge.json`, the conflicts and the night's run log, and writes
  * `runs/<date>/morning-report.md` and `morning-report.html` (one page with its style inline and no script). It makes no model call.
@@ -159,6 +231,21 @@ export async function runReporter(options: ReporterOptions): Promise<ReportResul
   });
   await runStage({ stage: "report", workflow: reportWorkflow.workflow, tools: [writeTool], state, checkpointFile: statePaths.checkpoint, log });
 
+  let email: EmailOutcome = "off";
+  if (config.emailEnvFile === undefined) {
+    log("reporter", "no email: emailEnvFile is not set");
+  } else {
+    email = await emailReport({
+      log,
+      state,
+      runs,
+      date,
+      target: readJson<JudgeFile>(state, judgeFile).target,
+      envFile: config.emailEnvFile,
+      server: options.smtp ?? GMAIL,
+    });
+  }
+
   let issue: IssueRecord | undefined;
   if (issueRepo === undefined) {
     log("reporter", "no GitHub issue: not requested");
@@ -193,6 +280,7 @@ export async function runReporter(options: ReporterOptions): Promise<ReportResul
     date,
     markdownFile: runs.path(paths.markdown),
     htmlFile: runs.path(paths.html),
+    email,
     ...(issue === undefined ? {} : { issue }),
   };
 }

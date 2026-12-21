@@ -1,4 +1,5 @@
 import { readFileSync, realpathSync } from "node:fs";
+import { homedir } from "node:os";
 import { dirname, extname, resolve, sep } from "node:path";
 import { resolveInside } from "./safe-fs.ts";
 
@@ -24,6 +25,11 @@ export interface NightWatchConfig {
   maxDiffChars: number;
   /** USD per million tokens for `reviewModel`, when Omega has no built-in price for it. Without a price the spend cap refuses every call. */
   modelPrice?: ModelPrice;
+  /**
+   * A file outside the repository that holds SMTP_USER, SMTP_APP_PASSWORD and REPORT_TO (for example `~/.trading-agent/.env`).
+   * Unset means no email. The path is the only thing kept from the config: the file is read when the email is sent, and nothing in it is stored or logged.
+   */
+  emailEnvFile?: string;
 }
 
 export interface ModelPrice {
@@ -60,6 +66,14 @@ function parsePrice(value: unknown): ModelPrice | undefined {
   };
 }
 
+/** `~/x` is the home folder, an absolute path stays, a relative one resolves against the config's folder. The file is meant to live outside the project. */
+function parseEnvFilePath(value: unknown, baseDir: string): string | undefined {
+  if (value === undefined) return undefined;
+  if (typeof value !== "string" || value === "" || value.includes("\0")) throw new Error('Config "emailEnvFile" must be a non-empty path.');
+  if (value === "~" || value.startsWith("~/")) return resolve(homedir(), value.slice(2));
+  return resolve(baseDir, value);
+}
+
 /** Validate a parsed config object. `stateDir` and `runsDir` resolve against `baseDir` and may not leave it. */
 export function parseConfig(raw: unknown, baseDir: string): NightWatchConfig {
   if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
@@ -79,6 +93,7 @@ export function parseConfig(raw: unknown, baseDir: string): NightWatchConfig {
     throw new Error('Config "reviewModel" must look like "vendor:model".');
   }
   const modelPrice = parsePrice(record.modelPrice);
+  const emailEnvFile = parseEnvFilePath(record.emailEnvFile, baseDir);
   return {
     target,
     maxPrs,
@@ -89,6 +104,7 @@ export function parseConfig(raw: unknown, baseDir: string): NightWatchConfig {
     maxSpendUsd: number(record, "maxSpendUsd", 2, 0.0001, 1000),
     maxDiffChars: number(record, "maxDiffChars", 60_000, 1000, 1_000_000),
     ...(modelPrice === undefined ? {} : { modelPrice }),
+    ...(emailEnvFile === undefined ? {} : { emailEnvFile }),
   };
 }
 

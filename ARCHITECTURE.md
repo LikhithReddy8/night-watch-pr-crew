@@ -131,6 +131,12 @@ records the issue, and before creating one the stage looks for an issue with the
 (a kill between the create and the saved record is covered only as far as GitHub's search has already indexed the issue).
 If `gh issue create` fails, the stage fails and a restart tries again.
 
+**Email (off by default).** With `emailEnvFile` set in the config (a file outside the repo with `SMTP_USER`, `SMTP_APP_PASSWORD`,
+`REPORT_TO`), the report is mailed over SMTP on `smtp.gmail.com:465` with TLS (`src/email.ts`, on `node:tls`, no new
+dependency): HTML part and Markdown text part. It is a third workflow, `report-email`, with its own checkpoint. The env file is read
+only inside the send step; nothing from it is logged, saved or checkpointed (`report-email.json` holds only a time and a recipient
+count), and errors are redacted against its values. A failed send is logged and does not fail the night; the next run retries.
+
 ## The Omega workflow (built)
 
 A night runs as three Omega workflows (`list` and `collect` for the Collector, `detect` for the Conflict Detector). The

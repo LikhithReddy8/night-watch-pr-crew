@@ -3,6 +3,7 @@ import { runCollector, type CollectorResult } from "./collector.ts";
 import type { NightWatchConfig } from "./config.ts";
 import { runDetector, type DetectorOptions, type DetectorResult } from "./detector.ts";
 import type { GhRunner } from "./gh.ts";
+import type { SmtpServer } from "./email.ts";
 import { runJudge, type JudgeOptions, type JudgeResult } from "./judge.ts";
 import { parseIssueRepo, runReporter, type ReportResult } from "./reporter.ts";
 import { runReviewers, type ReviewerResult } from "./reviewer.ts";
@@ -20,6 +21,8 @@ export interface NightOptions {
   beforeJudge?: JudgeOptions["beforePr"];
   /** `owner/repo` of our own repository to post the morning report to as a GitHub Issue. Off unless set. */
   issueRepo?: string;
+  /** Replace the mail server (tests). Only used when `config.emailEnvFile` is set. */
+  smtp?: SmtpServer;
 }
 
 export interface NightResult {
@@ -49,6 +52,7 @@ export async function runNight(options: NightOptions): Promise<NightResult> {
     date,
     ...(options.gh ? { gh: options.gh } : {}),
     ...(options.issueRepo ? { issueRepo: options.issueRepo } : {}),
+    ...(options.smtp ? { smtp: options.smtp } : {}),
   });
   return { collected, detected, reviewed, judged, reported };
 }

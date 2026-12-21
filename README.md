@@ -62,6 +62,24 @@ run the same command again: it resumes from the last checkpoint and does not re-
 The morning report is written to `runs/<date>/morning-report.md` and `morning-report.html`. To also post it as one
 GitHub Issue on our own repository, pass `--issue owner/repo` (never the watched repo; off unless given).
 
+### Email the morning report (optional)
+
+Off by default. To get the report by email, set `"emailEnvFile"` in `night-watch.config.json` to a file **outside this
+repository**, for example `"emailEnvFile": "~/.trading-agent/.env"`. The file holds three lines:
+
+```
+SMTP_USER=you@gmail.com
+SMTP_APP_PASSWORD=your app password (spaces are stripped)
+REPORT_TO=you@example.com
+```
+
+The mail goes through `smtp.gmail.com:465` (SMTP over SSL, certificate checked) with the HTML report as the HTML part and
+the Markdown as the text part. Subject: `Night Watch morning report <date> - <target>`; sender name: `Night Watch`.
+
+Credentials stay outside the repo: the file is read only at the moment of sending, and no value from it is logged, saved,
+checkpointed or committed (errors are redacted against its values). Sending is its own checkpointed step, so a resume
+never sends the mail twice. If a send fails, the failure is logged and the night still succeeds; the next run tries again.
+
 The rest of the crew is planned.
 
 ## License
