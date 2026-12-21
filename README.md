@@ -125,7 +125,7 @@ KEY=$(cat .omega/studio.key)
 curl -s -H "Authorization: Bearer $KEY" http://127.0.0.1:4318/studio/v1/entries
 curl -s -H "Authorization: Bearer $KEY" http://127.0.0.1:4318/studio/v1/entries/collector/graph
 # Run every stage once and save what Studio answers under docs/evidence/studio/
-node scripts/studio-evidence.mjs http://127.0.0.1:4318
+node scripts/studio-evidence.mjs 4318
 ```
 
 For the real target, leave `NIGHT_WATCH_CONFIG` unset (it defaults to `night-watch.config.json`, so `gh` must be logged

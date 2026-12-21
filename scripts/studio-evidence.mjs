@@ -1,15 +1,16 @@
 #!/usr/bin/env node
 // Calls a running `omega dev` (see README, "Watch it in Omega Studio") and saves what Studio answers under docs/evidence/.
-// Usage: node scripts/studio-evidence.mjs [baseUrl]   (run from the project folder; the key is read from .omega/studio.key)
+// Usage: node scripts/studio-evidence.mjs [port]   (run from the project folder; the key is read from .omega/studio.key)
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
-// Studio runs on this machine: refuse any other host, so the key in .omega/studio.key is never sent elsewhere.
-const target = new URL(process.argv[2] ?? "http://127.0.0.1:4317");
-if (target.protocol !== "http:" || !["127.0.0.1", "localhost", "[::1]"].includes(target.hostname)) {
-  console.error("The Studio address must be http://127.0.0.1:<port> or http://localhost:<port>.");
+// Studio runs on this machine. Only a port is taken from the command line and the host is fixed, so the key in
+// .omega/studio.key can never be sent anywhere else.
+const port = Number(process.argv[2] ?? 4317);
+if (!Number.isInteger(port) || port < 1 || port > 65535) {
+  console.error("The Studio port must be a whole number from 1 to 65535.");
   process.exit(1);
 }
-const api = `${target.origin}/studio/v1`;
+const api = `http://127.0.0.1:${port}/studio/v1`;
 const key = readFileSync(".omega/studio.key", "utf8").trim();
 const out = "docs/evidence/studio";
 mkdirSync(out, { recursive: true });
@@ -42,7 +43,7 @@ async function get(name, path) {
 }
 
 const entries = await get("entries", "/entries");
-const ids = (entries.json.entries ?? []).map((entry) => entry.id);
+const ids = (entries.json.entries ?? []).map((entry) => entry.id).filter((id) => typeof id === "string" && /^[a-z0-9-]{1,40}$/.test(id));
 for (const id of ids) await get(`graph-${id}`, `/entries/${id}/graph`);
 
 // One real run of each stage, in crew order, so Studio has runs, checkpoints and history to show.
