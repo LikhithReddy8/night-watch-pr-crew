@@ -1,3 +1,4 @@
+import type { JsonObject } from "@future-agi/omega-core";
 import { defineWorkflow, inputStep, outputStep, tool, toolStep } from "@future-agi/omega-core";
 import { nightPaths, readJson, runStage, writeJsonAtomic, runCollector, type PrRecord } from "./collector.ts";
 import type { NightWatchConfig } from "./config.ts";
@@ -9,6 +10,7 @@ import { parseIssueRepo, reportPaths, runReporter, type EmailOutcome } from "./r
 import { REVIEWER_ROLES } from "./review.ts";
 import { diffFile, readReviews, reviewFile, runReviewers, type ReviewRecord } from "./reviewer.ts";
 import { SafeRoot } from "./safe-fs.ts";
+import { clearStudioCycle, writeStudioCycle, type StudioClient } from "./studio-client.ts";
 import { parseNightDate, parsePrNumber } from "./validate.ts";
 
 /** What one cycle did, saved to `cycles/<n>/summary.json` and shown in the heartbeat line. */
@@ -38,6 +40,8 @@ export interface NightModeOptions extends NightOptions {
   everyMs?: number;
   /** Called after each cycle has finished, with its heartbeat summary. */
   onCycle?: (summary: CycleSummary) => void;
+  /** A connected Studio: each stage then runs as a Studio run. `null`: Studio was tried and is not reachable. Absent: in-process, silently. */
+  studio?: StudioClient | null;
 }
 
 export interface NightModeResult {
@@ -208,6 +212,14 @@ interface CycleContext {
   log: LogFn;
 }
 
+/** Runs a stage as a Studio run when Studio is connected, otherwise in-process. */
+async function viaStudio(ctx: CycleContext, entry: string, inProcess: () => Promise<JsonObject>): Promise<JsonObject> {
+  const studio = ctx.options.studio;
+  if (!studio) return inProcess();
+  ctx.log("night", `cycle ${ctx.cycle}/${ctx.cycles}: studio run ${entry}`);
+  return studio.runEntry(entry);
+}
+
 /**
  * One cycle: the Collector, the Conflict Detector, the reviewers, the Judge and the Reporter, then the heartbeat, as one
  * Omega workflow with its own checkpoint. Each stage inside it keeps its own checkpoint too, in the cycle's folder, so a
@@ -222,16 +234,18 @@ async function runCycle(ctx: CycleContext): Promise<CycleSummary> {
   if (!final) delete config.emailEnvFile;
   const gh = options.gh ? { gh: options.gh } : {};
   root.mkdir(dir);
+  if (options.studio) writeStudioCycle(ctx.config.stateDir, date, { stateDir: root.path(dir), final, ...(options.issueRepo ? { issueRepo: options.issueRepo } : {}) });
 
   const collect = tool({
     name: "cycle_collect",
     description: "Collector for this cycle.",
-    execute: async () => ({ prs: (await runCollector({ config, date, ...gh })).prs.length }),
+    execute: async () => viaStudio(ctx, "collector", async () => ({ prs: (await runCollector({ config, date, ...gh })).prs.length })),
   });
   const detect = tool({
     name: "cycle_detect",
     description: "Conflict Detector for this cycle.",
-    execute: async () => ({ conflicts: (await runDetector({ config, date, ...(options.detect ? { detect: options.detect } : {}) })).conflicts.length }),
+    execute: async () =>
+      viaStudio(ctx, "conflict-detector", async () => ({ conflicts: (await runDetector({ config, date, ...(options.detect ? { detect: options.detect } : {}) })).conflicts.length })),
   });
   const review = tool({
     name: "cycle_review",
@@ -239,33 +253,41 @@ async function runCycle(ctx: CycleContext): Promise<CycleSummary> {
     execute: async () => {
       const reused = carryOver(root, date, cycle);
       if (reused.length > 0) ctx.log("night", `cycle ${cycle}/${cycles}: reusing ${reused.length} earlier reviews of PRs whose head commit did not change`);
-      const result = await runReviewers({ config, date, nightState: root, ...gh, ...(options.provider ? { provider: options.provider } : {}) });
-      return { reviews: result.reviews.length, reused: reused.length };
+      const result = await viaStudio(ctx, "reviewers", async () => {
+        const done = await runReviewers({ config, date, nightState: root, ...gh, ...(options.provider ? { provider: options.provider } : {}) });
+        return { reviews: done.reviews.length };
+      });
+      return { ...result, reused: reused.length };
     },
   });
   const judge = tool({
     name: "cycle_judge",
     description: "Judge for this cycle.",
     execute: async () => {
-      const result = await runJudge({ config, date, ...(options.beforeJudge ? { beforePr: options.beforeJudge } : {}) });
-      return { prs: result.verdicts.length, ...result.counts };
+      return viaStudio(ctx, "judge", async () => {
+        const result = await runJudge({ config, date, ...(options.beforeJudge ? { beforePr: options.beforeJudge } : {}) });
+        return { prs: result.verdicts.length, ...result.counts };
+      });
     },
   });
   const report = tool({
     name: "cycle_report",
     description: "Reporter for this cycle: overwrites the morning report; mails it only after the last cycle.",
     execute: async () => {
-      const result = await runReporter({
-        config,
-        date,
-        nightState: root,
-        ...gh,
-        ...(final && options.issueRepo ? { issueRepo: options.issueRepo } : {}),
-        ...(options.smtp ? { smtp: options.smtp } : {}),
+      const result = await viaStudio(ctx, "reporter", async () => {
+        const done = await runReporter({
+          config,
+          date,
+          nightState: root,
+          ...gh,
+          ...(final && options.issueRepo ? { issueRepo: options.issueRepo } : {}),
+          ...(options.smtp ? { smtp: options.smtp } : {}),
+        });
+        return { email: done.email, ...(done.issue ? { issueUrl: done.issue.url } : {}) };
       });
-      const saved: ReportResultFile = { email: result.email, ...(result.issue ? { issueUrl: result.issue.url } : {}) };
+      const saved: ReportResultFile = { email: result.email as EmailOutcome, ...(typeof result.issueUrl === "string" ? { issueUrl: result.issueUrl } : {}) };
       writeJsonAtomic(root, `${dir}/report-result.json`, saved);
-      return { email: result.email };
+      return { email: saved.email };
     },
   });
   const heartbeat = tool({
@@ -334,7 +356,11 @@ export async function runNightMode(options: NightModeOptions): Promise<NightMode
     log("night", `night ${date}: ${cycles} cycles, one every ${Math.round(everyMs / 1000)}s`);
   }
 
+  if (options.studio === null) log("night", "studio: not reachable, running in-process");
+  else if (options.studio) log("night", "studio: reachable, each stage runs as a Studio run");
+
   const summaries: CycleSummary[] = [];
+  try {
   for (let cycle = 1; cycle <= cycles; cycle += 1) {
     const done = root.exists(`${cycleDir(date, cycle)}/summary.json`);
     if (!done) {
@@ -348,6 +374,9 @@ export async function runNightMode(options: NightModeOptions): Promise<NightMode
     const summary = await runCycle({ options, config, date, cycle, cycles, root, runs, log });
     summaries.push(summary);
     if (!done) options.onCycle?.(summary);
+  }
+  } finally {
+    if (options.studio) clearStudioCycle(config.stateDir, date);
   }
 
   const paths = reportPaths(date);

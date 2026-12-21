@@ -1,10 +1,11 @@
 #!/usr/bin/env node
-import { relative } from "node:path";
+import { join, relative } from "node:path";
 import { parseArgs } from "node:util";
 import { loadConfig } from "./config.ts";
 import { sanitizeLogText, todayStamp } from "./log.ts";
 import { heartbeatText, parseEveryMinutes, parseHours, runNightMode } from "./night-mode.ts";
 import { runNight } from "./night.ts";
+import { connectStudio } from "./studio-client.ts";
 import { parseNightDate } from "./validate.ts";
 
 /** Print one line to the terminal, sanitized the same way as the run log. */
@@ -53,6 +54,7 @@ async function overNight(values: { config: string; date?: string | undefined; is
     ...(values.hours === undefined ? {} : { hours: parseHours(values.hours) }),
     ...(values.every === undefined ? {} : { everyMinutes: parseEveryMinutes(values.every) }),
     ...(values.issue === undefined ? {} : { issueRepo: values.issue }),
+    studio: (await connectStudio(process.env, ".omega/studio.key", join(config.runsDir, date, "studio-runs.txt"))) ?? null,
     onCycle: (summary) => say(console.log, heartbeatText(summary)),
   });
   say(console.log, `Night ${result.date} done: ${result.cycles} cycles`);

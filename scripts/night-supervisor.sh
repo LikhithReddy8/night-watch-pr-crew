@@ -10,6 +10,7 @@ CHECK_ARGS=0
 MAX_RESTARTS=20
 RESTART_DELAY=30
 PORT=4318
+STUDIO_WAIT=60
 
 usage() { echo "Usage: $0 [--date YYYY-MM-DD] [--hours N] [--every Nm] [--check-args]" >&2; }
 
@@ -46,9 +47,20 @@ stop_studio() { [ -n "$STUDIO_PID" ] && kill "$STUDIO_PID" 2>/dev/null; STUDIO_P
 trap 'stop_studio' EXIT
 trap 'log "interrupted"; exit 130' INT TERM
 
+export NIGHT_WATCH_STUDIO_URL="http://127.0.0.1:$PORT"
 NIGHT_WATCH_DATE="$DATE" "$OMEGA" dev --project . --no-open --port "$PORT" >"$RUN_DIR/studio.log" 2>&1 &
 STUDIO_PID=$!
 log "Omega Studio started (pid $STUDIO_PID): http://127.0.0.1:$PORT/ (key in .omega/studio.key)"
+
+# Wait until Studio answers GET /studio/v1/info (up to STUDIO_WAIT seconds); the night then runs its stages through it.
+KEY="$(cat .omega/studio.key 2>/dev/null || true)"
+waited=0
+until [ -n "$KEY" ] && curl -fsS -m 2 -o /dev/null -H "Authorization: Bearer $KEY" "$NIGHT_WATCH_STUDIO_URL/studio/v1/info" 2>/dev/null; do
+  KEY="$(cat .omega/studio.key 2>/dev/null || true)"
+  if [ "$waited" -ge "$STUDIO_WAIT" ]; then log "Studio did not answer in ${STUDIO_WAIT}s; the night runs in-process"; break; fi
+  sleep 1; waited=$((waited + 1))
+done
+[ "$waited" -lt "$STUDIO_WAIT" ] && log "Studio answered after ${waited}s"
 
 restarts=0
 while :; do
@@ -62,8 +74,21 @@ while :; do
 done
 
 log "exporting traces"
-"$OMEGA" trace export --format jsonl --out "$RUN_DIR/omega-traces/traces-$(date +%H%M%S).jsonl" >>"$LOG" 2>&1 \
-  || log "trace export failed"
+# Night mode lists the Studio runs it started in studio-runs.txt (ids only); export each one's trace.
+RUNS_FILE="$RUN_DIR/studio-runs.txt"
+if [ -s "$RUNS_FILE" ]; then
+  stamp="$(date +%H%M%S)"
+  n=0
+  while IFS= read -r run_id; do
+    [ -n "$run_id" ] || continue
+    n=$((n + 1))
+    "$OMEGA" trace export --run "$run_id" --format jsonl --out "$RUN_DIR/omega-traces/traces-$stamp-$n.jsonl" \
+      --server "$NIGHT_WATCH_STUDIO_URL" --token-file .omega/studio.key >>"$LOG" 2>&1 || log "trace export failed for $run_id"
+  done < "$RUNS_FILE"
+  log "exported $n Studio run traces"
+else
+  log "no Studio runs to export"
+fi
 stop_studio
 log "Studio stopped"
 [ "${code:-1}" -eq 0 ]

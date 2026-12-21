@@ -13,16 +13,26 @@ import { runJudge } from "./judge.ts";
 import { todayStamp } from "./log.ts";
 import { runReporter } from "./reporter.ts";
 import { runReviewers } from "./reviewer.ts";
+import { SafeRoot } from "./safe-fs.ts";
+import { readStudioCycle } from "./studio-client.ts";
 import { parseNightDate } from "./validate.ts";
 
 function night() {
+  const config = loadConfig(process.env.NIGHT_WATCH_CONFIG ?? "night-watch.config.json");
+  const date = parseNightDate(process.env.NIGHT_WATCH_DATE ?? todayStamp());
+  // Night mode (src/night-mode.ts) tells the entries which cycle it is in, so a Studio run works on that cycle's state.
+  const cycle = readStudioCycle(config.stateDir, date);
+  if (cycle === undefined) return { config, date, extra: {} as { nightState?: SafeRoot; issueRepo?: string } };
+  const cycleConfig = { ...config, stateDir: cycle.stateDir };
+  if (!cycle.final) delete cycleConfig.emailEnvFile;
   return {
-    config: loadConfig(process.env.NIGHT_WATCH_CONFIG ?? "night-watch.config.json"),
-    date: parseNightDate(process.env.NIGHT_WATCH_DATE ?? todayStamp()),
+    config: cycleConfig,
+    date,
+    extra: { nightState: SafeRoot.open(config.stateDir), ...(cycle.final && cycle.issueRepo ? { issueRepo: cycle.issueRepo } : {}) } as { nightState?: SafeRoot; issueRepo?: string },
   };
 }
 
-const runCollectorTool = tool({
+export const runCollectorTool = tool({
   name: "run_collector",
   description: "Run the Collector for the night: list open PRs, then save each one's files and changed functions.",
   execute: async () => {
@@ -32,7 +42,7 @@ const runCollectorTool = tool({
   },
 });
 
-const runDetectorTool = tool({
+export const runDetectorTool = tool({
   name: "run_conflict_detector",
   description: "Run the Conflict Detector on the night's collected PRs and save conflicts.json.",
   execute: async () => {
@@ -42,17 +52,17 @@ const runDetectorTool = tool({
   },
 });
 
-const runReviewersTool = tool({
+export const runReviewersTool = tool({
   name: "run_reviewers",
   description: "Run the Correctness and Security + Observability reviewers on every collected PR, within the night's call cap or spend cap.",
   execute: async () => {
-    const { config, date } = night();
-    const result = await runReviewers({ config, date });
+    const { config, date, extra } = night();
+    const result = await runReviewers({ config, date, ...(extra.nightState ? { nightState: extra.nightState } : {}) });
     return { date, status: result.status, reviews: result.reviews.length, modelCalls: result.modelCalls, spentUsd: result.spentUsd };
   },
 });
 
-const runJudgeTool = tool({
+export const runJudgeTool = tool({
   name: "run_judge",
   description: "Run the Judge: keep only findings whose quoted line is in the saved diff, merge them with the conflicts, and give each PR a verdict.",
   execute: async () => {
@@ -62,13 +72,13 @@ const runJudgeTool = tool({
   },
 });
 
-const runReporterTool = tool({
+export const runReporterTool = tool({
   name: "run_reporter",
   description: "Run the Reporter: write the morning report as Markdown and HTML (and send the email when the config asks for it).",
   execute: async () => {
-    const { config, date } = night();
-    const result = await runReporter({ config, date });
-    return { date, email: result.email };
+    const { config, date, extra } = night();
+    const result = await runReporter({ config, date, ...extra });
+    return { date, email: result.email, ...(result.issue ? { issueUrl: result.issue.url } : {}) };
   },
 });
 
