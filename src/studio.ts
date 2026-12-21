@@ -9,7 +9,9 @@ import { createOmega, defineWorkflow, inputStep, outputStep, tool, toolStep } fr
 import { runCollector } from "./collector.ts";
 import { loadConfig } from "./config.ts";
 import { runDetector } from "./detector.ts";
+import { runJudge } from "./judge.ts";
 import { todayStamp } from "./log.ts";
+import { runReporter } from "./reporter.ts";
 import { runReviewers } from "./reviewer.ts";
 import { parseNightDate } from "./validate.ts";
 
@@ -42,11 +44,31 @@ const runDetectorTool = tool({
 
 const runReviewersTool = tool({
   name: "run_reviewers",
-  description: "Run the Correctness and Security + Observability reviewers on every collected PR, within the spend cap.",
+  description: "Run the Correctness and Security + Observability reviewers on every collected PR, within the night's call cap or spend cap.",
   execute: async () => {
     const { config, date } = night();
     const result = await runReviewers({ config, date });
-    return { date, status: result.status, reviews: result.reviews.length, spentUsd: result.spentUsd, maxSpendUsd: result.maxSpendUsd };
+    return { date, status: result.status, reviews: result.reviews.length, modelCalls: result.modelCalls, spentUsd: result.spentUsd };
+  },
+});
+
+const runJudgeTool = tool({
+  name: "run_judge",
+  description: "Run the Judge: keep only findings whose quoted line is in the saved diff, merge them with the conflicts, and give each PR a verdict.",
+  execute: async () => {
+    const { config, date } = night();
+    const result = await runJudge({ config, date });
+    return { date, prs: result.verdicts.length, ...result.counts };
+  },
+});
+
+const runReporterTool = tool({
+  name: "run_reporter",
+  description: "Run the Reporter: write the morning report as Markdown and HTML (and send the email when the config asks for it).",
+  execute: async () => {
+    const { config, date } = night();
+    const result = await runReporter({ config, date });
+    return { date, email: result.email };
   },
 });
 
@@ -71,9 +93,23 @@ export const conflictDetector = stage(
 export const reviewers = stage(
   "reviewers",
   "Reviewers",
-  "The Correctness and Security + Observability reviewers: findings with evidence for every PR, under a spend cap.",
+  "The Correctness and Security + Observability reviewers: findings with evidence for every PR, under the night's call cap or spend cap.",
   toolStep("review", runReviewersTool, { arguments: {} }),
 );
 
+export const judge = stage(
+  "judge",
+  "Judge",
+  "Keeps only findings whose quoted line really appears in the saved diff, merges them with the conflicts, and gives each PR a verdict.",
+  toolStep("judge", runJudgeTool, { arguments: {} }),
+);
+
+export const reporter = stage(
+  "reporter",
+  "Reporter",
+  "Writes the one-screen morning report as Markdown and HTML, and optionally emails it.",
+  toolStep("report", runReporterTool, { arguments: {} }),
+);
+
 /** The runtime Studio runs the entries on, with the tools they call. */
-export const app = createOmega({ tools: [runCollectorTool, runDetectorTool, runReviewersTool] });
+export const app = createOmega({ tools: [runCollectorTool, runDetectorTool, runReviewersTool, runJudgeTool, runReporterTool] });

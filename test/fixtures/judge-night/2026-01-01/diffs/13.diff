@@ -1,0 +1,9 @@
+diff --git a/src/retry.py b/src/retry.py
+index 1111111..6666666 100644
+--- a/src/retry.py
++++ b/src/retry.py
+@@ -4,4 +4,4 @@ def run(fn, attempts=3):
+-    for i in range(attempts):
++    for i in range(attempts + 1):
+         try:
+             return fn()

@@ -3,6 +3,8 @@
   "entries": [
     { "id": "collector", "kind": "workflow", "module": "./src/studio.ts", "export": "collector" },
     { "id": "conflict-detector", "kind": "workflow", "module": "./src/studio.ts", "export": "conflictDetector" },
-    { "id": "reviewers", "kind": "workflow", "module": "./src/studio.ts", "export": "reviewers" }
+    { "id": "reviewers", "kind": "workflow", "module": "./src/studio.ts", "export": "reviewers" },
+    { "id": "judge", "kind": "workflow", "module": "./src/studio.ts", "export": "judge" },
+    { "id": "reporter", "kind": "workflow", "module": "./src/studio.ts", "export": "reporter" }
   ]
 }

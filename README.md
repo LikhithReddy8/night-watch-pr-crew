@@ -23,9 +23,9 @@ Built for the [WeMakeDevs Night Shift hackathon](https://www.wemakedevs.org/hack
 | Reviewer: Security + Observability | Security fixes, missing logs and metrics |
 | Dependency Scout | Checks new packages: maintenance, known vulnerabilities, license, alternatives |
 | Benchmarker | Runs the same benchmark on base and PR head, reports the change |
-| Judge | Keeps only findings backed by a check, sets severity, gives each PR a verdict |
+| Judge | Keeps only findings whose quoted line is in the saved diff, merges them with the conflicts, gives each PR a verdict (ok, needs-look, blocking) with its reason and evidence. Makes no model call |
 | Fixer | Opens stacked PRs for small, mechanical fixes and small bug or feature asks. Never merges |
-| Reporter | One-screen morning report: ready, needs fixes, conflicts, needs a decision |
+| Reporter | One-screen morning report (`runs/<date>/morning-report.md` and `.html`): blocking, needs a look, ok, conflicts, what went wrong, what was not checked. Optional GitHub Issue on our own repo, off by default |
 
 ## How it uses the three required tools
 
@@ -74,13 +74,34 @@ If `claude` reports a usage or rate limit, the run logs `paused: plan limit`, wa
 long night survives the limit. An API key is optional: set `"reviewProvider": "api"`, `"reviewModel": "anthropic:claude-sonnet-4-6"`,
 `maxSpendUsd` and (if Omega has no built-in price) `modelPrice`, and export the vendor's key variable.
 
-The rest of the crew is planned.
+The morning report is written to `runs/<date>/morning-report.md` and `morning-report.html`. To also post it as one
+GitHub Issue on our own repository, pass `--issue owner/repo` (never the watched repo; off unless given).
+
+### Email the morning report (optional)
+
+Off by default. To get the report by email, set `"emailEnvFile"` in `night-watch.config.json` to a file **outside this
+repository**, for example `"emailEnvFile": "~/.trading-agent/.env"`. The file holds three lines:
+
+```
+SMTP_USER=you@gmail.com
+SMTP_APP_PASSWORD=your app password (spaces are stripped)
+REPORT_TO=you@example.com
+```
+
+The mail goes through `smtp.gmail.com:465` (SMTP over SSL, certificate checked) with the HTML report as the HTML part and
+the Markdown as the text part. Subject: `Night Watch morning report <date> - <target>`; sender name: `Night Watch`.
+
+Credentials stay outside the repo: the file is read only at the moment of sending, and no value from it is logged, saved,
+checkpointed or committed (errors are redacted against its values). Sending is its own checkpointed step, so a resume
+never sends the mail twice. If a send fails, the failure is logged and the night still succeeds; the next run tries again.
+
+The Dependency Scout, Benchmarker and Fixer are planned.
 
 ## Watch it in Omega Studio
 
 Omega Studio (`omega dev`, from `@future-agi/omega`, Node 22.18+) lists each crew member as a workflow and shows its
-graph, runs, checkpoints and history. `omega.studio.json` names the entries (Collector, Conflict Detector, Reviewers)
-and `src/studio.ts` defines them; each runs the real stage. Judge and Reporter get an entry when they land.
+graph, runs, checkpoints and history. `omega.studio.json` names the entries (Collector, Conflict Detector, Reviewers, Judge, Reporter)
+and `src/studio.ts` defines them; each runs the real stage.
 
 ```bash
 npm install

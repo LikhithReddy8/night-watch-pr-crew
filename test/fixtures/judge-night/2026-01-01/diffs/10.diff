@@ -1,0 +1,17 @@
+diff --git a/src/retry.py b/src/retry.py
+new file mode 100644
+index 0000000..1111111
+--- /dev/null
++++ b/src/retry.py
+@@ -0,0 +1,11 @@
++import time
++
++
++def run(fn, attempts=3):
++    for i in range(attempts):
++        try:
++            return fn()
++        except Exception:
++            time.sleep(2 ** i)
++    return None
++

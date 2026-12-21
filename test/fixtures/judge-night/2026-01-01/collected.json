@@ -1,0 +1,52 @@
+{
+  "date": "2026-01-01",
+  "target": "example/repo",
+  "prs": [
+    {
+      "number": 10,
+      "title": "Add a retry helper",
+      "url": "https://github.com/example/repo/pull/10",
+      "files": [{ "path": "src/retry.py", "additions": 11, "deletions": 0, "functions": ["run"] }],
+      "filesMayBeTruncated": false,
+      "dependencyChanges": [],
+      "collectedAt": "2026-01-01T01:00:00.000Z"
+    },
+    {
+      "number": 11,
+      "title": "Fix the user lookup",
+      "url": "https://github.com/example/repo/pull/11",
+      "files": [{ "path": "src/db.py", "additions": 1, "deletions": 1, "functions": ["find_user"] }],
+      "filesMayBeTruncated": false,
+      "dependencyChanges": [],
+      "collectedAt": "2026-01-01T01:00:01.000Z"
+    },
+    {
+      "number": 12,
+      "title": "Docs <script>alert(1)</script> & \"quotes\" [click](https://evil.example/x) @everyone #1",
+      "url": "https://github.com/example/repo/pull/12",
+      "files": [{ "path": "README.md", "additions": 1, "deletions": 0, "functions": [] }],
+      "filesMayBeTruncated": false,
+      "dependencyChanges": [],
+      "collectedAt": "2026-01-01T01:00:02.000Z"
+    },
+    {
+      "number": 13,
+      "title": "Retry one more time",
+      "url": "https://github.com/example/repo/pull/13",
+      "files": [{ "path": "src/retry.py", "additions": 1, "deletions": 1, "functions": ["run"] }],
+      "filesMayBeTruncated": false,
+      "dependencyChanges": [],
+      "collectedAt": "2026-01-01T01:00:03.000Z"
+    },
+    {
+      "number": 14,
+      "title": "Rewrite the whole thing",
+      "url": "https://github.com/example/repo/pull/14",
+      "files": [{ "path": "README.md", "additions": 900, "deletions": 400, "functions": [] }],
+      "filesMayBeTruncated": true,
+      "dependencyChanges": [],
+      "changedFunctionsError": "gh pr diff failed: the diff exceeded the maximum number of lines",
+      "collectedAt": "2026-01-01T01:00:04.000Z"
+    }
+  ]
+}

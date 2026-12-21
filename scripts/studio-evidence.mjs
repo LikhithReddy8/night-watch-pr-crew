@@ -41,7 +41,7 @@ const ids = (entries.json.entries ?? []).map((entry) => entry.id);
 for (const id of ids) await get(`graph-${id}`, `/entries/${id}/graph`);
 
 // One real run of each stage, in crew order, so Studio has runs, checkpoints and history to show.
-for (const id of ["collector", "conflict-detector", "reviewers"]) {
+for (const id of ["collector", "conflict-detector", "reviewers", "judge", "reporter"]) {
   if (!ids.includes(id)) continue;
   // onCompletion "keep" puts the run on a thread, so its history can be read afterwards.
   const run = await call("POST", "/runs", { entry: id, input: { input: `night-watch ${id}` }, onCompletion: "keep" });

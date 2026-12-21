@@ -17,7 +17,7 @@ const manifest = JSON.parse(readFileSync(join(ROOT, "omega.studio.json"), "utf8"
 test("omega.studio.json lists the crew workflows in order", () => {
   assert.deepEqual(
     manifest.entries.map((entry) => entry.id),
-    ["collector", "conflict-detector", "reviewers"],
+    ["collector", "conflict-detector", "reviewers", "judge", "reporter"],
   );
 });
 
