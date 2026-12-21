@@ -33,6 +33,9 @@ if [ "$CHECK_ARGS" -eq 1 ]; then
 fi
 
 cd "$(dirname "$0")/.." || exit 1
+ROOT="$PWD"
+OMEGA="$ROOT/node_modules/.bin/omega"
+[ -x "$OMEGA" ] || { echo "missing $OMEGA: run npm install first" >&2; exit 1; }
 RUN_DIR="runs/$DATE"
 LOG="$RUN_DIR/run.log"
 mkdir -p "$RUN_DIR/omega-traces"
@@ -43,7 +46,7 @@ stop_studio() { [ -n "$STUDIO_PID" ] && kill "$STUDIO_PID" 2>/dev/null; STUDIO_P
 trap 'stop_studio' EXIT
 trap 'log "interrupted"; exit 130' INT TERM
 
-NIGHT_WATCH_DATE="$DATE" npx omega dev --project . --no-open --port "$PORT" >"$RUN_DIR/studio.log" 2>&1 &
+NIGHT_WATCH_DATE="$DATE" "$OMEGA" dev --project . --no-open --port "$PORT" >"$RUN_DIR/studio.log" 2>&1 &
 STUDIO_PID=$!
 log "Omega Studio started (pid $STUDIO_PID): http://127.0.0.1:$PORT/ (key in .omega/studio.key)"
 
@@ -59,7 +62,7 @@ while :; do
 done
 
 log "exporting traces"
-npx omega trace export --format jsonl --out "$RUN_DIR/omega-traces/traces-$(date +%H%M%S).jsonl" >>"$LOG" 2>&1 \
+"$OMEGA" trace export --format jsonl --out "$RUN_DIR/omega-traces/traces-$(date +%H%M%S).jsonl" >>"$LOG" 2>&1 \
   || log "trace export failed"
 stop_studio
 log "Studio stopped"
