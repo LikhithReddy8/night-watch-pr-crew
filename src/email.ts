@@ -36,18 +36,23 @@ const MAX_ENV_FILE_BYTES = 16 * 1024;
 const ADDRESS = /^[^\s<>"',;:\\@]+@[^\s<>"',;:\\@]+$/;
 const TIMEOUT_MS = 30_000;
 
+const ENV_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
+
 /** Read `KEY=value` lines: optional `export`, `#` comments, and one pair of matching quotes around a value. */
 export function parseEnvFile(text: string): Map<string, string> {
   const values = new Map<string, string>();
   for (const raw of text.split(/\r?\n/)) {
     const line = raw.trim();
     if (line === "" || line.startsWith("#")) continue;
-    const match = /^(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$/.exec(line);
-    if (match === null) continue;
-    let value = (match[2] ?? "").trim();
+    const equals = line.indexOf("=");
+    if (equals < 1) continue;
+    let name = line.slice(0, equals).trim();
+    if (name.startsWith("export ")) name = name.slice("export ".length).trim();
+    if (!ENV_NAME.test(name)) continue;
+    let value = line.slice(equals + 1).trim();
     const quote = value[0];
     if ((quote === '"' || quote === "'") && value.length >= 2 && value.endsWith(quote)) value = value.slice(1, -1);
-    values.set(match[1] as string, value);
+    values.set(name, value);
   }
   return values;
 }

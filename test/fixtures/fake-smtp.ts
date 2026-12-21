@@ -1,7 +1,7 @@
 // A local SMTP server over TLS for the email tests: no real network, no real account. It keeps every mail it receives.
 // The certificate is made for the test run with openssl (a throwaway key in a temp folder, never committed).
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { createServer, type Server } from "node:tls";
 
@@ -28,12 +28,19 @@ export interface FakeSmtp {
   close(): Promise<void>;
 }
 
+/** The openssl binary at a fixed, absolute location, so no PATH lookup decides which program runs. */
+function openssl(): string {
+  const found = ["/usr/bin/openssl", "/opt/homebrew/bin/openssl", "/usr/local/bin/openssl"].find((file) => existsSync(file));
+  if (found === undefined) throw new Error("openssl was not found in a fixed location.");
+  return found;
+}
+
 /** A self-signed certificate for `localhost`, written into `dir`. */
 export function makeCertificate(dir: string): { key: string; cert: string } {
   const keyFile = join(dir, "smtp-key.pem");
   const certFile = join(dir, "smtp-cert.pem");
   execFileSync(
-    "openssl",
+    openssl(),
     ["req", "-x509", "-newkey", "rsa:2048", "-nodes", "-keyout", keyFile, "-out", certFile, "-days", "2", "-subj", "/CN=localhost", "-addext", "subjectAltName=DNS:localhost"],
     { stdio: "ignore" },
   );
@@ -41,7 +48,9 @@ export function makeCertificate(dir: string): { key: string; cert: string } {
 }
 
 function address(line: string): string {
-  return /<([^>]*)>/.exec(line)?.[1] ?? "";
+  const start = line.indexOf("<");
+  const end = line.indexOf(">", start + 1);
+  return start >= 0 && end > start ? line.slice(start + 1, end) : "";
 }
 
 export async function startFakeSmtp(dir: string, options: FakeSmtpOptions = {}): Promise<FakeSmtp> {

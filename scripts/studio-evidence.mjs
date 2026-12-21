@@ -3,8 +3,13 @@
 // Usage: node scripts/studio-evidence.mjs [baseUrl]   (run from the project folder; the key is read from .omega/studio.key)
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
-const base = (process.argv[2] ?? "http://127.0.0.1:4317").replace(/\/$/, "");
-const api = `${base}/studio/v1`;
+// Studio runs on this machine: refuse any other host, so the key in .omega/studio.key is never sent elsewhere.
+const target = new URL(process.argv[2] ?? "http://127.0.0.1:4317");
+if (target.protocol !== "http:" || !["127.0.0.1", "localhost", "[::1]"].includes(target.hostname)) {
+  console.error("The Studio address must be http://127.0.0.1:<port> or http://localhost:<port>.");
+  process.exit(1);
+}
+const api = `${target.origin}/studio/v1`;
 const key = readFileSync(".omega/studio.key", "utf8").trim();
 const out = "docs/evidence/studio";
 mkdirSync(out, { recursive: true });
