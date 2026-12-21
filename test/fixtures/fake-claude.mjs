@@ -52,7 +52,7 @@ if (process.env.FAKE_CLAUDE_TOOL === "1") {
     subtype: "success",
     is_error: false,
     result: "I tried to edit a file.",
-    permission_denials: [{ tool_name: "Write", tool_use_id: "t1", tool_input: { file_path: "/tmp/x", content: "secret" } }],
+    permission_denials: [{ tool_name: "Write", tool_use_id: "t1", tool_input: { file_path: "notes.txt", content: "secret" } }],
   });
   process.exit(0);
 }
