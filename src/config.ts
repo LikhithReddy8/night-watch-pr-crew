@@ -13,6 +13,22 @@ export interface NightWatchConfig {
   runsDir: string;
   /** The GitHub CLI binary. */
   ghBin: string;
+  /**
+   * The model the reviewers call, as an Omega `vendor:model` string (for example `anthropic:claude-sonnet-4-6`).
+   * The API key is read from the vendor's environment variable, never from this file. Without it the reviewers do not run.
+   */
+  reviewModel?: string;
+  /** Most US dollars all reviewer model calls of one night may cost. A call that would cross it is not made. */
+  maxSpendUsd: number;
+  /** Most characters of one PR's diff sent to a reviewer; the rest is cut off and the review says so. */
+  maxDiffChars: number;
+  /** USD per million tokens for `reviewModel`, when Omega has no built-in price for it. Without a price the spend cap refuses every call. */
+  modelPrice?: ModelPrice;
+}
+
+export interface ModelPrice {
+  inputPerMillionUsd: number;
+  outputPerMillionUsd: number;
 }
 
 const TARGET_PATTERN = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
@@ -22,6 +38,26 @@ function text(raw: Record<string, unknown>, key: string, fallback: string): stri
   if (value === undefined) return fallback;
   if (typeof value !== "string" || value === "") throw new Error(`Config "${key}" must be a non-empty string.`);
   return value;
+}
+
+const MODEL_PATTERN = /^[A-Za-z0-9_.:/-]{1,100}$/;
+
+function number(raw: Record<string, unknown>, key: string, fallback: number, min: number, max: number): number {
+  const value = raw[key] ?? fallback;
+  if (typeof value !== "number" || !Number.isFinite(value) || value < min || value > max) {
+    throw new Error(`Config "${key}" must be a number from ${min} to ${max}.`);
+  }
+  return value;
+}
+
+function parsePrice(value: unknown): ModelPrice | undefined {
+  if (value === undefined) return undefined;
+  if (typeof value !== "object" || value === null || Array.isArray(value)) throw new Error('Config "modelPrice" must be an object.');
+  const record = value as Record<string, unknown>;
+  return {
+    inputPerMillionUsd: number(record, "inputPerMillionUsd", Number.NaN, 0, 10_000),
+    outputPerMillionUsd: number(record, "outputPerMillionUsd", Number.NaN, 0, 10_000),
+  };
 }
 
 /** Validate a parsed config object. `stateDir` and `runsDir` resolve against `baseDir` and may not leave it. */
@@ -38,12 +74,21 @@ export function parseConfig(raw: unknown, baseDir: string): NightWatchConfig {
   if (typeof maxPrs !== "number" || !Number.isInteger(maxPrs) || maxPrs < 1 || maxPrs > 1000) {
     throw new Error('Config "maxPrs" must be a whole number from 1 to 1000.');
   }
+  const reviewModel = record.reviewModel;
+  if (reviewModel !== undefined && (typeof reviewModel !== "string" || !MODEL_PATTERN.test(reviewModel))) {
+    throw new Error('Config "reviewModel" must look like "vendor:model".');
+  }
+  const modelPrice = parsePrice(record.modelPrice);
   return {
     target,
     maxPrs,
     stateDir: resolveInside(baseDir, text(record, "stateDir", ".omega/night-watch")),
     runsDir: resolveInside(baseDir, text(record, "runsDir", "runs")),
     ghBin: text(record, "ghBin", "gh"),
+    ...(reviewModel === undefined ? {} : { reviewModel }),
+    maxSpendUsd: number(record, "maxSpendUsd", 2, 0.0001, 1000),
+    maxDiffChars: number(record, "maxDiffChars", 60_000, 1000, 1_000_000),
+    ...(modelPrice === undefined ? {} : { modelPrice }),
   };
 }
 

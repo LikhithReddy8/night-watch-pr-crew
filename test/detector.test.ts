@@ -128,13 +128,15 @@ test("SIGKILL inside the detector stage, then restart: the Collector is not redo
   assert.ok(existsSync(join(nightDir, "collected.json")), "the Collector had finished");
   assert.ok(existsSync(join(nightDir, "detect.checkpoint.json")), "the detector stage had a checkpoint");
   assert.equal(existsSync(join(nightDir, "conflicts.json")), false, "the detector had not finished");
-  const callsBefore = ghCalls(ghLog).length;
+  // The reviewers run after the detector and fetch diffs; the Collector's calls are `list` and `view`.
+  const collectorCalls = () => ghCalls(ghLog).filter((args) => args[1] === "list" || args[1] === "view").length;
+  const callsBefore = collectorCalls();
 
   // Second process: nothing hangs.
   const second = await runCli([], nodeEnv(env), dir, RUN_NIGHT).exited;
   assert.equal(second.code, 0, second.output);
   assert.match(second.output, /conflicts: 2/);
-  assert.equal(ghCalls(ghLog).length, callsBefore, "no gh call after the restart: the Collector was not redone");
+  assert.equal(collectorCalls(), callsBefore, "no Collector gh call after the restart: the Collector was not redone");
   assert.equal(countCalls(ghCalls(ghLog), "list"), 1);
   assert.equal(readFileSync(detectLog, "utf8").trim().split("\n").length, 2, "the interrupted detection ran once more, once");
 
@@ -149,6 +151,6 @@ test("SIGKILL inside the detector stage, then restart: the Collector is not redo
   // Third process: everything is finished, so nothing runs.
   const third = await runCli([], nodeEnv(env), dir, RUN_NIGHT).exited;
   assert.equal(third.code, 0, third.output);
-  assert.equal(ghCalls(ghLog).length, callsBefore);
+  assert.equal(collectorCalls(), callsBefore);
   assert.equal(readFileSync(detectLog, "utf8").trim().split("\n").length, 2, "a finished detector is not run again");
 });

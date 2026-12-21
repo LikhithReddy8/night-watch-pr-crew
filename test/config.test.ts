@@ -65,6 +65,31 @@ test("a target that is not owner/repo is rejected", () => {
   }
 });
 
+test("the reviewer settings have safe defaults and are validated", () => {
+  const config = parseConfig({ target: "a/b" }, "/tmp");
+  assert.equal(config.reviewModel, undefined, "no model unless the config names one");
+  assert.equal(config.maxSpendUsd, 2);
+  assert.equal(config.maxDiffChars, 60_000);
+  assert.equal(config.modelPrice, undefined);
+  const set = parseConfig(
+    { target: "a/b", reviewModel: "anthropic:claude-sonnet-4-6", maxSpendUsd: 0.5, maxDiffChars: 5000, modelPrice: { inputPerMillionUsd: 3, outputPerMillionUsd: 15 } },
+    "/tmp",
+  );
+  assert.equal(set.reviewModel, "anthropic:claude-sonnet-4-6");
+  assert.equal(set.maxSpendUsd, 0.5);
+  assert.deepEqual(set.modelPrice, { inputPerMillionUsd: 3, outputPerMillionUsd: 15 });
+  for (const reviewModel of ["", 5, "a b", "x;rm -rf", "m".repeat(101)]) {
+    assert.throws(() => parseConfig({ target: "a/b", reviewModel }, "/tmp"), /reviewModel/, String(reviewModel));
+  }
+  for (const maxSpendUsd of [0, -1, "2", Number.NaN, 5000]) {
+    assert.throws(() => parseConfig({ target: "a/b", maxSpendUsd }, "/tmp"), /maxSpendUsd/, String(maxSpendUsd));
+  }
+  assert.throws(() => parseConfig({ target: "a/b", maxDiffChars: 10 }, "/tmp"), /maxDiffChars/);
+  for (const modelPrice of [5, [], { inputPerMillionUsd: 1 }, { inputPerMillionUsd: -1, outputPerMillionUsd: 1 }]) {
+    assert.throws(() => parseConfig({ target: "a/b", modelPrice }, "/tmp"), /modelPrice|inputPerMillionUsd|outputPerMillionUsd/);
+  }
+});
+
 test("bad maxPrs and non-object configs are rejected", () => {
   for (const maxPrs of [0, 1.5, "10", 5000]) {
     assert.throws(() => parseConfig({ target: "a/b", maxPrs }, "/tmp"), /maxPrs/);

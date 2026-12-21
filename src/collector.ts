@@ -145,6 +145,10 @@ export interface Night {
   collectedFile: string;
   detectCheckpoint: string;
   conflictsFile: string;
+  diffsDir: string;
+  reviewsDir: string;
+  reviewCheckpoint: string;
+  reviewSpendFile: string;
 }
 
 export function nightPaths(date: string): Night {
@@ -157,6 +161,10 @@ export function nightPaths(date: string): Night {
     collectedFile: `${date}/collected.json`,
     detectCheckpoint: `${date}/detect.checkpoint.json`,
     conflictsFile: `${date}/conflicts.json`,
+    diffsDir: `${date}/diffs`,
+    reviewsDir: `${date}/reviews`,
+    reviewCheckpoint: `${date}/review.checkpoint.json`,
+    reviewSpendFile: `${date}/review-spend.json`,
   };
 }
 

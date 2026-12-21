@@ -5,6 +5,7 @@ import { join, resolve } from "node:path";
 import type { TestContext } from "node:test";
 import { fileURLToPath } from "node:url";
 import type { NightWatchConfig } from "../src/config.ts";
+import { FAKE_PRICE } from "./fixtures/fake-model.ts";
 
 export const ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)));
 export const FAKE_GH = join(ROOT, "test", "fixtures", "fake-gh.mjs");
@@ -23,6 +24,9 @@ export function scratch(t: TestContext) {
     stateDir: join(dir, "state"),
     runsDir: join(dir, "runs"),
     ghBin: FAKE_GH,
+    maxSpendUsd: 1,
+    maxDiffChars: 60_000,
+    modelPrice: FAKE_PRICE,
   };
   const configFile = join(dir, "night-watch.config.json");
   // The file on disk uses folders relative to itself, as a real config does: the CLI resolves the config's real path

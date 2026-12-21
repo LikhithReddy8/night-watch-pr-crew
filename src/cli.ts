@@ -19,9 +19,15 @@ try {
   });
   const date = parseNightDate(values.date ?? todayStamp());
   const config = loadConfig(values.config);
-  const { collected, detected } = await runNight({ config, date });
+  const { collected, detected, reviewed } = await runNight({ config, date });
   say(console.log, `Collected ${collected.prs.length} open PRs from ${collected.target}`);
   say(console.log, `Found ${detected.conflicts.length} conflicts`);
+  say(
+    console.log,
+    reviewed.status === "skipped"
+      ? "Reviewers skipped: set reviewModel in the config to enable them"
+      : `Reviewed ${reviewed.reviews.length} (PR, reviewer) pairs, spent $${reviewed.spentUsd.toFixed(4)} of $${reviewed.maxSpendUsd.toFixed(2)}`,
+  );
   say(console.log, `Data: ${relative(process.cwd(), collected.collectedFile)}`);
   say(console.log, `Conflicts: ${relative(process.cwd(), detected.conflictsFile)}`);
   say(console.log, `Log:  ${relative(process.cwd(), collected.logFile)}`);
