@@ -10,8 +10,8 @@ flowchart TD
     GH[("GitHub target repo<br/>read with gh")]:::built
     COL["Collector<br/>PRs, files, changed functions"]:::built
     CD["Conflict Detector<br/>same function, same file, same dependency"]:::built
-    RC["Reviewer: Correctness"]:::planned
-    RS["Reviewer: Security + Observability"]:::planned
+    RC["Reviewer: Correctness"]:::built
+    RS["Reviewer: Security + Observability"]:::built
     DS["Dependency Scout<br/>new packages"]:::planned
     BM["Benchmarker<br/>base vs PR head"]:::planned
     SQ[("SonarQube Cloud<br/>quality gate and issues")]:::planned
@@ -49,8 +49,8 @@ Green, solid border: built (Phase 1, then the Conflict Detector). Yellow, dashed
 |---|---|---|---|
 | Collector | built | target repo name from config | one JSON file per PR, then `collected.json` |
 | Conflict Detector | built | `collected.json` | `conflicts.json`: conflicts with a review order and a one-line reason each |
-| Reviewer: Correctness | planned | one PR's diff and code | findings with evidence |
-| Reviewer: Security + Observability | planned | one PR's diff and code | findings with evidence |
+| Reviewer: Correctness | built | one PR's diff | `reviews/<pr>.correctness.json`: findings with a quoted diff line each |
+| Reviewer: Security + Observability | built | one PR's diff | `reviews/<pr>.security-observability.json`: findings with a quoted diff line each |
 | Dependency Scout | planned | dependency changes in a PR | per-package verdicts with sources |
 | Benchmarker | planned | base commit and PR head | before and after numbers |
 | Judge | planned | all findings, Sonar issues | severity and a verdict per PR |
@@ -133,7 +133,8 @@ SIGKILL mid-PR and checks the `gh` call counts after the restart.
 
 | Path | What | Committed |
 |---|---|---|
-| `night-watch.config.json` | `target` (`owner/repo`), `maxPrs`, `stateDir`, `runsDir`, `ghBin` | yes |
+| `night-watch.config.json` | `target` (`owner/repo`), `maxPrs`, `stateDir`, `runsDir`, `ghBin`, and for the reviewers `reviewProvider`, `claudeModel`, `maxModelCallsPerNight`, `reviewModel`, `maxSpendUsd`, `modelPrice`, `maxDiffChars` | yes |
+| `.omega/night-watch/<date>/diffs/<pr>.diff`, `reviews/`, `review.checkpoint.json`, `review-calls.json` or `review-spend.json`, `review.pause.json` | the reviewers' diffs, findings, checkpoint, usage counter and any saved plan-limit pause | no |
 | `.omega/night-watch/<date>/open-prs.json` | the PR list for the night | no (ignored) |
 | `.omega/night-watch/<date>/list.checkpoint.json` | latest checkpoint of the `list` stage | no |
 | `.omega/night-watch/<date>/collect.checkpoint.json` | latest checkpoint of the `collect` stage | no |
@@ -163,6 +164,39 @@ miss or misattribute functions, and it lists none for changes outside a function
 (very large diffs) is still saved, with `changedFunctionsError` set. `gh pr view` caps files at 100; a PR at the cap
 gets `filesMayBeTruncated: true`. Tests swap in a fake `gh` (`test/fixtures/fake-gh.mjs`), so they need no network.
 
+## The reviewers (built)
+
+`src/reviewer.ts`, `src/review.ts`, `src/model.ts`, `src/claude.ts`. For every collected PR, the Correctness reviewer and then the
+Security + Observability reviewer each make one model call. One Omega workflow (`review`), one tool step per (PR, reviewer),
+checkpointed to `review.checkpoint.json`. The PR's diff is fetched once, cut at `maxDiffChars` and saved to `diffs/<pr>.diff`,
+so the Judge can later check each finding's quoted line against exactly the text the model saw. The diff goes into the prompt
+as untrusted data; the model's answer is parsed strictly (bad items are counted and dropped, fields are cleaned and capped).
+
+**The model is the user's Claude plan; an API key is optional.** Config `reviewProvider` picks the route:
+
+| `reviewProvider` | How the model is reached | Limit |
+|---|---|---|
+| `claude-code` (default) | The user's own unmodified `claude` binary, run as `claude -p --output-format json` through `runClaudeCodeWorker` from `@future-agi/omega-code-worker-adapter` (Omega's Claude Code route). It uses the sign-in `claude` already has. This code never reads, copies or forwards a Claude credential, and never calls the Anthropic API. The adapter removes `ANTHROPIC_API_KEY` from `claude`'s environment. | `maxModelCallsPerNight` (default 120). A dollar cap means nothing on a plan. |
+| `api` | An Omega provider for `reviewModel` (`vendor:model`, key from the vendor's environment variable), behind an Omega spend ledger. | `maxSpendUsd` (default 2), checked before each call; `modelPrice` is needed when Omega has no built-in price. |
+
+**No tools for `claude`.** Only the prompt goes in on standard input and only the JSON result is read. `claude` runs with
+`--permission-mode dontAsk` (every tool call is denied), `--max-turns 1`, in an empty folder inside the night's data folder.
+If it tries a tool anyway, the run is reported as refused and that review is marked `error`; nothing is edited.
+
+**Plan limits.** When `claude` reports a usage or rate limit (wording such as `usage limit`, `rate limit`, `429`, `overloaded`),
+the reviewer saves `review.pause.json` next to the stage checkpoint, logs `paused: plan limit ...`, waits (doubling from
+`planLimitBackoffMs`, or until the reset time `claude` names), and tries the same step again. A call paused longer than
+`planLimitMaxWaitMs` (default 6 hours) in total is given up and no more calls are made that night; those PRs stay unreviewed and
+the log says so. After a SIGKILL during a pause, the restart reads `review.pause.json`, waits out what is left and resumes the
+same step. Attempts refused by a limit do not count toward `maxModelCallsPerNight`.
+
+**Resume.** A review saved before a kill is never paid for again (`reviews/<pr>.<reviewer>.json` is the source of truth). The call
+count (`review-calls.json`) or the spend (`review-spend.json`) is saved after every call, so a restart continues under the same
+cap. A PR a cap refused has no review file; a failed call or unusable answer is saved with `status: "error"`.
+
+`test/claude.test.ts` and `test/reviewer.test.ts` use a fake `claude` (`test/fixtures/fake-claude.mjs`) and a fake API model; the
+real ones are never called. They include SIGKILL inside a call and SIGKILL during a plan-limit pause.
+
 ## How the SonarQube MCP tools fit
 
 - **Today:** SonarQube Cloud (org `likhithreddy8`, project `LikhithReddy8_night-watch-pr-crew`) is the quality gate
@@ -177,4 +211,5 @@ gets `filesMayBeTruncated: true`. Tests swap in a fake `gh` (`test/fixtures/fake
 |---|---|---|
 | 1 | Config, Collector, checkpointed Omega workflow, run log, kill-and-resume test | built |
 | 2a | Conflict Detector with its own checkpoint, `conflicts.json`, kill-and-resume test | built |
-| 2b and later | reviewers, Dependency Scout, Benchmarker, Judge, Fixer, Reporter, schedule, budgets | planned |
+| 2b-1 | Reviewers (Claude plan route or API), call cap or spend cap, plan-limit pause, kill-and-resume tests | built |
+| 2b and later | Judge, Reporter, Dependency Scout, Benchmarker, Fixer, schedule | planned |

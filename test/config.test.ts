@@ -90,6 +90,30 @@ test("the reviewer settings have safe defaults and are validated", () => {
   }
 });
 
+test("the Claude plan route is the default and its settings are validated", () => {
+  const config = parseConfig({ target: "a/b" }, "/tmp");
+  assert.equal(config.reviewProvider, "claude-code");
+  assert.equal(config.claudeModel, undefined);
+  assert.equal(config.maxModelCallsPerNight, 120);
+  assert.equal(config.planLimitBackoffMs, 60_000);
+  assert.equal(config.planLimitMaxWaitMs, 21_600_000);
+  const set = parseConfig({ target: "a/b", reviewProvider: "api", claudeModel: "sonnet", maxModelCallsPerNight: 40 }, "/tmp");
+  assert.equal(set.reviewProvider, "api");
+  assert.equal(set.claudeModel, "sonnet");
+  assert.equal(set.maxModelCallsPerNight, 40);
+  for (const reviewProvider of ["openai", "", 1, null]) {
+    assert.throws(() => parseConfig({ target: "a/b", reviewProvider }, "/tmp"), /reviewProvider/, String(reviewProvider));
+  }
+  for (const claudeModel of ["", 5, "a b", "x;rm", "m".repeat(101)]) {
+    assert.throws(() => parseConfig({ target: "a/b", claudeModel }, "/tmp"), /claudeModel/, String(claudeModel));
+  }
+  for (const value of [0, -1, 1.5, "120", 10_001]) {
+    assert.throws(() => parseConfig({ target: "a/b", maxModelCallsPerNight: value }, "/tmp"), /maxModelCallsPerNight/, String(value));
+  }
+  assert.throws(() => parseConfig({ target: "a/b", claudeBin: "" }, "/tmp"), /claudeBin/);
+  assert.throws(() => parseConfig({ target: "a/b", planLimitBackoffMs: 0 }, "/tmp"), /planLimitBackoffMs/);
+});
+
 test("bad maxPrs and non-object configs are rejected", () => {
   for (const maxPrs of [0, 1.5, "10", 5000]) {
     assert.throws(() => parseConfig({ target: "a/b", maxPrs }, "/tmp"), /maxPrs/);

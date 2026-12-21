@@ -9,6 +9,7 @@ import { FAKE_PRICE } from "./fixtures/fake-model.ts";
 
 export const ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)));
 export const FAKE_GH = join(ROOT, "test", "fixtures", "fake-gh.mjs");
+export const FAKE_CLAUDE = join(ROOT, "test", "fixtures", "fake-claude.mjs");
 export const CLI = join(ROOT, "src", "cli.ts");
 export const RUN_NIGHT = join(ROOT, "test", "fixtures", "run-night.ts");
 export const DATE = "2026-01-01";
@@ -24,6 +25,11 @@ export function scratch(t: TestContext) {
     stateDir: join(dir, "state"),
     runsDir: join(dir, "runs"),
     ghBin: FAKE_GH,
+    reviewProvider: "claude-code",
+    claudeBin: FAKE_CLAUDE,
+    maxModelCallsPerNight: 120,
+    planLimitBackoffMs: 50,
+    planLimitMaxWaitMs: 60_000,
     maxSpendUsd: 1,
     maxDiffChars: 60_000,
     modelPrice: FAKE_PRICE,

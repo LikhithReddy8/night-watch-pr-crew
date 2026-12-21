@@ -1,9 +1,11 @@
 import { defineWorkflow, inputStep, outputStep, tool, toolStep, type ModelProvider, type OmegaSpend } from "@future-agi/omega-core";
-import { nightPaths, readJson, runStage, writeJsonAtomic, type PrRecord } from "./collector.ts";
+import { nightPaths, readJson, type Night, runStage, writeJsonAtomic, type PrRecord } from "./collector.ts";
 import type { NightWatchConfig } from "./config.ts";
 import { createGh, type GhRunner } from "./gh.ts";
 import { createRunLog, sanitizeLogText, type LogFn } from "./log.ts";
-import { SpendCapError, createModelClient, providerFromConfig, type ModelClient } from "./model.ts";
+import { findClaudeCodeBinary } from "@future-agi/omega-code-worker-adapter";
+import { createClaudeClient, type PauseInfo, type PauseStore } from "./claude.ts";
+import { createModelClient, providerFromConfig, type ModelClient } from "./model.ts";
 import {
   REVIEWER_ROLES,
   parseFindings,
@@ -35,8 +37,15 @@ export interface ReviewerResult {
   date: string;
   /** Every review record on disk for the night's PRs, in PR order. */
   reviews: ReviewRecord[];
+  /** Which route the model calls took; absent when the stage was skipped. */
+  provider?: ModelClient["kind"];
+  /** Dollars spent through the API route; 0 on the Claude Code route, where a plan has no per-call price. */
   spentUsd: number;
   maxSpendUsd: number;
+  /** `claude` calls made tonight on the Claude Code route. */
+  modelCalls: number;
+  /** The one-line usage summary for the terminal, for example `spent $0.0100 of $2.00` or `3 of 120 model calls`. */
+  usageLine: string;
 }
 
 export interface ReviewerOptions {
@@ -44,7 +53,7 @@ export interface ReviewerOptions {
   date: string;
   /** Replace the GitHub CLI runner (tests). */
   gh?: GhRunner;
-  /** Replace the model provider (tests). Without it, `config.reviewModel` names one. */
+  /** Replace the API model provider (tests). It forces the `api` route. Without it, `config.reviewProvider` decides. */
   provider?: ModelProvider;
 }
 
@@ -77,6 +86,29 @@ function loadSpend(state: SafeRoot, file: string): OmegaSpend | undefined {
   return { inputTokens, outputTokens, totalTokens, usd };
 }
 
+/** Calls made by an earlier run of the same night on the Claude Code route. A missing or damaged file counts as none. */
+function loadCalls(state: SafeRoot, file: string): number {
+  if (!state.exists(file)) return 0;
+  const { calls } = readJson<{ calls?: unknown }>(state, file);
+  return isCount(calls) ? Math.floor(calls) : 0;
+}
+
+function pauseStore(state: SafeRoot, file: string): PauseStore {
+  return {
+    load() {
+      if (!state.exists(file)) return undefined;
+      const saved = readJson<Partial<Record<keyof PauseInfo, unknown>>>(state, file);
+      const { attempt, waitedMs, resumeAt, step } = saved;
+      if (!isCount(attempt) || !isCount(waitedMs) || typeof resumeAt !== "string" || Number.isNaN(Date.parse(resumeAt))) return undefined;
+      return { attempt, waitedMs, resumeAt, step: typeof step === "string" ? step : "" };
+    },
+    save: (info) => writeJsonAtomic(state, file, info),
+    clear() {
+      if (state.exists(file)) state.remove(file);
+    },
+  };
+}
+
 interface ReviewContext {
   config: NightWatchConfig;
   date: string;
@@ -85,7 +117,7 @@ interface ReviewContext {
   gh: GhRunner;
   model: ModelClient;
   prs: Map<number, PrRecord>;
-  spendFile: string;
+  usageFile: string;
 }
 
 /** The diff the reviewers see, saved so the Judge can check quotes against exactly this text. */
@@ -103,10 +135,8 @@ async function loadDiff(ctx: ReviewContext, pr: number): Promise<{ diff: string;
   return { diff, truncated };
 }
 
-function saveSpend(ctx: ReviewContext): number {
-  const spend = ctx.model.spent();
-  writeJsonAtomic(ctx.state, ctx.spendFile, spend);
-  return spend.usd;
+function saveUsage(ctx: ReviewContext): void {
+  writeJsonAtomic(ctx.state, ctx.usageFile, ctx.model.usage());
 }
 
 async function reviewOne(ctx: ReviewContext, pr: number, role: ReviewerRole): Promise<Record<string, string | number | boolean>> {
@@ -126,6 +156,7 @@ async function reviewOne(ctx: ReviewContext, pr: number, role: ReviewerRole): Pr
     try {
       const answer = await ctx.model.ask({
         name: `Reviewer ${role}`,
+        step: `PR #${pr} ${role}`,
         instructions: reviewerInstructions(role),
         prompt: reviewPrompt({
           number: pr,
@@ -138,13 +169,13 @@ async function reviewOne(ctx: ReviewContext, pr: number, role: ReviewerRole): Pr
       const parsed = parseFindings(answer, role, pr);
       outcome = { status: "ok", findings: parsed.findings, rejectedFindings: parsed.rejected, diffTruncated: truncated };
     } finally {
-      saveSpend(ctx);
+      saveUsage(ctx);
     }
   } catch (error) {
-    if (error instanceof SpendCapError) {
+    if (ctx.model.isCapError(error)) {
       // Nothing is saved: the PR stays unreviewed, and the Judge says so. Raise the cap and clear the stage to retry.
-      ctx.log("reviewer", `PR #${pr} ${role}: not reviewed, the spend cap of $${ctx.model.maxUsd.toFixed(2)} would be crossed (${errorText(error)})`);
-      return { pr, role, skipped: "spend-cap" };
+      ctx.log("reviewer", `PR #${pr} ${role}: not reviewed, ${sanitizeLogText(ctx.model.capMessage(error))}`);
+      return { pr, role, skipped: "cap" };
     }
     const message = errorText(error);
     outcome = { status: "error", error: message, findings: [], rejectedFindings: 0, diffTruncated: false };
@@ -153,13 +184,13 @@ async function reviewOne(ctx: ReviewContext, pr: number, role: ReviewerRole): Pr
   const saved: ReviewRecord = { pr, reviewer: role, ...outcome, reviewedAt: new Date().toISOString() };
   ctx.state.mkdir(nightPaths(ctx.date).reviewsDir);
   writeJsonAtomic(ctx.state, file, saved);
-  const spent = ctx.model.spent().usd;
+  const usage = ctx.model.usageLine();
   if (saved.status === "ok") {
     const rejected = saved.rejectedFindings > 0 ? ` (${saved.rejectedFindings} unusable items dropped)` : "";
     const cut = saved.diffTruncated ? ", diff cut at the size limit" : "";
-    ctx.log("reviewer", `PR #${pr} ${role}: ${saved.findings.length} findings${rejected}${cut}; spent $${spent.toFixed(4)} of $${ctx.model.maxUsd.toFixed(2)}`);
+    ctx.log("reviewer", `PR #${pr} ${role}: ${saved.findings.length} findings${rejected}${cut}; ${usage}`);
   } else {
-    ctx.log("reviewer", `PR #${pr} ${role}: review failed: ${saved.error ?? "unknown error"}; spent $${spent.toFixed(4)} of $${ctx.model.maxUsd.toFixed(2)}`);
+    ctx.log("reviewer", `PR #${pr} ${role}: review failed: ${saved.error ?? "unknown error"}; ${usage}`);
   }
   return { pr, role, findings: saved.findings.length, status: saved.status };
 }
@@ -173,6 +204,60 @@ export function readReviews(state: SafeRoot, date: string, prs: readonly number[
     }
   }
   return found;
+}
+
+interface ChosenModel {
+  model: ModelClient;
+  /** The file the client's usage is saved to after every call. */
+  usageFile: string;
+  /** True when an earlier run of the same night already used the model. */
+  priorUsage: boolean;
+}
+
+/**
+ * Pick the route to a model. A `provider` passed in (tests) or `reviewProvider: "api"` is the API route with its dollar
+ * cap; the default is the user's own Claude Code with a call cap. Returns the reason as text when no model can be used,
+ * which skips the stage.
+ */
+function chooseModel(options: ReviewerOptions, state: SafeRoot, night: Night, log: LogFn): ChosenModel | string {
+  const { config } = options;
+  if (options.provider !== undefined || config.reviewProvider === "api") {
+    const provider = options.provider ?? providerFromConfig(config);
+    if (provider === undefined) return "no reviewModel in the config, so no model call is made";
+    const initialSpend = loadSpend(state, night.reviewSpendFile);
+    const model = createModelClient({
+      provider,
+      maxUsd: config.maxSpendUsd,
+      ...(config.modelPrice ? { price: config.modelPrice } : {}),
+      ...(initialSpend ? { initialSpend } : {}),
+    });
+    return { model, usageFile: night.reviewSpendFile, priorUsage: initialSpend !== undefined };
+  }
+
+  const binary = findClaudeCodeBinary(config.claudeBin === undefined ? {} : { explicitPath: config.claudeBin });
+  if (!binary.ok) return "Claude Code (`claude`) was not found, so no model call is made";
+  state.mkdir(night.claudeCwd);
+  const initialCalls = loadCalls(state, night.reviewCallsFile);
+  const model = createClaudeClient({
+    binary: binary.path,
+    cwd: state.path(night.claudeCwd),
+    ...(config.claudeModel === undefined ? {} : { model: config.claudeModel }),
+    maxCalls: config.maxModelCallsPerNight,
+    initialCalls,
+    backoffMs: config.planLimitBackoffMs,
+    maxWaitMs: config.planLimitMaxWaitMs,
+    pause: pauseStore(state, night.reviewPauseFile),
+    onPause: (info) => {
+      const seconds = (info.waitMs / 1000).toFixed(info.waitMs < 10_000 ? 1 : 0);
+      log(
+        "reviewer",
+        info.resumed
+          ? `paused: plan limit (saved before a restart), ${info.step}; waiting ${seconds}s more, then resuming this step`
+          : `paused: plan limit at ${info.step}; checkpoint saved, waiting ${seconds}s (limit ${info.attempt} in a row, ${Math.round(info.waitedMs / 1000)}s paused so far), then resuming this step`,
+      );
+    },
+  });
+  return { model, usageFile: night.reviewCallsFile, priorUsage: initialCalls > 0 };
 }
 
 /**
@@ -191,19 +276,12 @@ export async function runReviewers(options: ReviewerOptions): Promise<ReviewerRe
   const collected = readJson<CollectedFile>(state, night.collectedFile);
   const prNumbers = collected.prs.map((pr) => parsePrNumber(pr.number));
 
-  const provider = options.provider ?? providerFromConfig(config);
-  if (provider === undefined) {
-    log("reviewer", "skipped: no reviewModel in the config, so no model call is made");
-    return { status: "skipped", date, reviews: [], spentUsd: 0, maxSpendUsd: config.maxSpendUsd };
+  const chosen = chooseModel(options, state, night, log);
+  if (typeof chosen === "string") {
+    log("reviewer", `skipped: ${chosen}`);
+    return { status: "skipped", date, reviews: [], spentUsd: 0, maxSpendUsd: config.maxSpendUsd, modelCalls: 0, usageLine: "" };
   }
-
-  const initialSpend = loadSpend(state, night.reviewSpendFile);
-  const model = createModelClient({
-    provider,
-    maxUsd: config.maxSpendUsd,
-    ...(config.modelPrice ? { price: config.modelPrice } : {}),
-    ...(initialSpend ? { initialSpend } : {}),
-  });
+  const { model, usageFile, priorUsage } = chosen;
   const ctx: ReviewContext = {
     config,
     date,
@@ -212,9 +290,9 @@ export async function runReviewers(options: ReviewerOptions): Promise<ReviewerRe
     gh: options.gh ?? createGh(config.ghBin),
     model,
     prs: new Map(collected.prs.map((pr) => [pr.number, pr])),
-    spendFile: night.reviewSpendFile,
+    usageFile,
   };
-  if (initialSpend) log("reviewer", `spend so far tonight: $${initialSpend.usd.toFixed(4)} of $${config.maxSpendUsd.toFixed(2)}`);
+  if (priorUsage) log("reviewer", model.priorLine());
 
   const reviewTool = tool({
     name: "review_pr",
@@ -227,7 +305,9 @@ export async function runReviewers(options: ReviewerOptions): Promise<ReviewerRe
     },
   });
 
-  log("reviewer", `reviewing ${prNumbers.length} PRs with ${provider.id}, spend cap $${config.maxSpendUsd.toFixed(2)}`);
+  const limit =
+    model.kind === "api" ? `spend cap $${config.maxSpendUsd.toFixed(2)}` : `at most ${config.maxModelCallsPerNight} model calls`;
+  log("reviewer", `reviewing ${prNumbers.length} PRs with ${model.provider}, ${limit}`);
   if (prNumbers.length > 0) {
     const workflow = defineWorkflow({
       name: "night-watch-review",
@@ -244,7 +324,16 @@ export async function runReviewers(options: ReviewerOptions): Promise<ReviewerRe
     await runStage({ stage: "review", workflow: workflow.workflow, tools: [reviewTool], state, checkpointFile: night.reviewCheckpoint, log });
   }
 
-  const spent = loadSpend(state, night.reviewSpendFile)?.usd ?? 0;
-  log("reviewer", `done: spent $${spent.toFixed(4)} of $${config.maxSpendUsd.toFixed(2)}`);
-  return { status: "succeeded", date, reviews: readReviews(state, date, prNumbers), spentUsd: spent, maxSpendUsd: config.maxSpendUsd };
+  const usageLine = model.usageLine();
+  log("reviewer", `done: ${usageLine}`);
+  return {
+    status: "succeeded",
+    date,
+    reviews: readReviews(state, date, prNumbers),
+    provider: model.kind,
+    spentUsd: model.spentUsd(),
+    maxSpendUsd: config.maxSpendUsd,
+    modelCalls: model.kind === "claude-code" ? (model.usage().calls ?? 0) : 0,
+    usageLine,
+  };
 }

@@ -149,6 +149,9 @@ export interface Night {
   reviewsDir: string;
   reviewCheckpoint: string;
   reviewSpendFile: string;
+  reviewCallsFile: string;
+  reviewPauseFile: string;
+  claudeCwd: string;
 }
 
 export function nightPaths(date: string): Night {
@@ -165,6 +168,9 @@ export function nightPaths(date: string): Night {
     reviewsDir: `${date}/reviews`,
     reviewCheckpoint: `${date}/review.checkpoint.json`,
     reviewSpendFile: `${date}/review-spend.json`,
+    reviewCallsFile: `${date}/review-calls.json`,
+    reviewPauseFile: `${date}/review.pause.json`,
+    claudeCwd: `${date}/claude-cwd`,
   };
 }
 

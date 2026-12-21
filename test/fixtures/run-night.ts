@@ -3,6 +3,8 @@
 //   FAKE_DETECT_LOG     appended with one line per call of the detect function
 //   FAKE_DETECT_STALL   a marker file: when set, the detect function writes it and then hangs
 //   FAKE_MODEL_*        see fake-model.ts
+//   NIGHT_ROUTE         `claude-code`: no API provider is passed, so the reviewers run the fake `claude` named by the config
+//   FAKE_CLAUDE_*       see fake-claude.mjs
 import { appendFileSync, writeFileSync } from "node:fs";
 import { loadConfig } from "../../src/config.ts";
 import { detectConflicts } from "../../src/conflicts.ts";
@@ -16,7 +18,7 @@ const config = loadConfig("night-watch.config.json");
 const result = await runNight({
   config,
   date: process.env.NIGHT_DATE ?? "2026-01-01",
-  provider: createFakeModel(),
+  ...(process.env.NIGHT_ROUTE === "claude-code" ? {} : { provider: createFakeModel() }),
   detect: async (prs) => {
     if (callLog) appendFileSync(callLog, "detect\n");
     if (stallMarker) {
@@ -28,4 +30,4 @@ const result = await runNight({
 });
 console.log(`conflicts: ${result.detected.conflicts.length}`);
 console.log(`reviews: ${result.reviewed.reviews.length}`);
-console.log(`spent: ${result.reviewed.spentUsd.toFixed(4)}`);
+console.log(`usage: ${result.reviewed.usageLine}`);

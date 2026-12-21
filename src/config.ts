@@ -14,7 +14,22 @@ export interface NightWatchConfig {
   /** The GitHub CLI binary. */
   ghBin: string;
   /**
-   * The model the reviewers call, as an Omega `vendor:model` string (for example `anthropic:claude-sonnet-4-6`).
+   * How the reviewers reach a model. `claude-code` (default) runs the user's own `claude` binary through Omega's
+   * Claude Code route and uses its sign-in, so no API key is needed. `api` calls `reviewModel` through an Omega provider.
+   */
+  reviewProvider: ReviewProvider;
+  /** `claude-code` only: the model alias passed to `claude --model` (for example `sonnet`). Unset: Claude Code's own default. */
+  claudeModel?: string;
+  /** `claude-code` only: path to the `claude` binary. Unset: the first executable `claude` on PATH. */
+  claudeBin?: string;
+  /** `claude-code` only: most `claude` calls one night may make. A dollar cap means nothing on a plan. */
+  maxModelCallsPerNight: number;
+  /** `claude-code` only: first wait after a plan or rate limit, in milliseconds; it doubles on each further limit. */
+  planLimitBackoffMs: number;
+  /** `claude-code` only: most time one call may spend paused on plan limits before it is given up, in milliseconds. */
+  planLimitMaxWaitMs: number;
+  /**
+   * `api` only: the model the reviewers call, as an Omega `vendor:model` string (for example `anthropic:claude-sonnet-4-6`).
    * The API key is read from the vendor's environment variable, never from this file. Without it the reviewers do not run.
    */
   reviewModel?: string;
@@ -25,6 +40,8 @@ export interface NightWatchConfig {
   /** USD per million tokens for `reviewModel`, when Omega has no built-in price for it. Without a price the spend cap refuses every call. */
   modelPrice?: ModelPrice;
 }
+
+export type ReviewProvider = "claude-code" | "api";
 
 export interface ModelPrice {
   inputPerMillionUsd: number;
@@ -41,6 +58,15 @@ function text(raw: Record<string, unknown>, key: string, fallback: string): stri
 }
 
 const MODEL_PATTERN = /^[A-Za-z0-9_.:/-]{1,100}$/;
+const CLAUDE_MODEL_PATTERN = /^[A-Za-z0-9_.:[\]-]{1,100}$/;
+
+function wholeNumber(raw: Record<string, unknown>, key: string, fallback: number, min: number, max: number): number {
+  const value = raw[key] ?? fallback;
+  if (typeof value !== "number" || !Number.isInteger(value) || value < min || value > max) {
+    throw new Error(`Config "${key}" must be a whole number from ${min} to ${max}.`);
+  }
+  return value;
+}
 
 function number(raw: Record<string, unknown>, key: string, fallback: number, min: number, max: number): number {
   const value = raw[key] ?? fallback;
@@ -79,12 +105,30 @@ export function parseConfig(raw: unknown, baseDir: string): NightWatchConfig {
     throw new Error('Config "reviewModel" must look like "vendor:model".');
   }
   const modelPrice = parsePrice(record.modelPrice);
+  const reviewProvider = record.reviewProvider === undefined ? "claude-code" : record.reviewProvider;
+  if (reviewProvider !== "claude-code" && reviewProvider !== "api") {
+    throw new Error('Config "reviewProvider" must be "claude-code" or "api".');
+  }
+  const claudeModel = record.claudeModel;
+  if (claudeModel !== undefined && (typeof claudeModel !== "string" || !CLAUDE_MODEL_PATTERN.test(claudeModel))) {
+    throw new Error('Config "claudeModel" must be a model alias or name such as "sonnet".');
+  }
+  const claudeBin = record.claudeBin;
+  if (claudeBin !== undefined && (typeof claudeBin !== "string" || claudeBin === "" || claudeBin.includes("\0"))) {
+    throw new Error('Config "claudeBin" must be a non-empty path.');
+  }
   return {
     target,
     maxPrs,
     stateDir: resolveInside(baseDir, text(record, "stateDir", ".omega/night-watch")),
     runsDir: resolveInside(baseDir, text(record, "runsDir", "runs")),
     ghBin: text(record, "ghBin", "gh"),
+    reviewProvider,
+    ...(claudeModel === undefined ? {} : { claudeModel }),
+    ...(claudeBin === undefined ? {} : { claudeBin }),
+    maxModelCallsPerNight: wholeNumber(record, "maxModelCallsPerNight", 120, 1, 10_000),
+    planLimitBackoffMs: wholeNumber(record, "planLimitBackoffMs", 60_000, 1, 3_600_000),
+    planLimitMaxWaitMs: wholeNumber(record, "planLimitMaxWaitMs", 21_600_000, 1, 172_800_000),
     ...(reviewModel === undefined ? {} : { reviewModel }),
     maxSpendUsd: number(record, "maxSpendUsd", 2, 0.0001, 1000),
     maxDiffChars: number(record, "maxDiffChars", 60_000, 1000, 1_000_000),

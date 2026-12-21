@@ -1,4 +1,4 @@
-import { appendFileSync, lstatSync, mkdirSync, readFileSync, realpathSync, renameSync, writeFileSync } from "node:fs";
+import { appendFileSync, lstatSync, mkdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve, sep } from "node:path";
 
 /** A path that would leave the folder it must stay in. */
@@ -91,6 +91,11 @@ export class SafeRoot {
     const temp = this.path(`${relative}.tmp`);
     writeFileSync(temp, text);
     renameSync(temp, file);
+  }
+
+  /** Delete one file. A file that is already gone is not an error. */
+  remove(relative: string): void {
+    rmSync(this.path(relative), { force: true });
   }
 
   append(relative: string, text: string): void {

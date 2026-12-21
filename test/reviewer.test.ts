@@ -120,9 +120,9 @@ test("a finished review stage is skipped on the next run, and nothing is paid fo
   assert.match(readFileSync(join(s.config.runsDir, `night-${DATE}.log`), "utf8"), /\[review\] already finished/);
 });
 
-test("without a reviewModel or a provider the stage is skipped and no model is called", async (t) => {
+test("on the api route without a reviewModel or a provider the stage is skipped and no model is called", async (t) => {
   const s = await collected(t);
-  const result = await runReviewers({ config: s.config, date: DATE, gh: s.gh });
+  const result = await runReviewers({ config: { ...s.config, reviewProvider: "api" }, date: DATE, gh: s.gh });
   assert.equal(result.status, "skipped");
   assert.deepEqual(modelCalls(s.modelLog), []);
   assert.match(readFileSync(join(s.config.runsDir, `night-${DATE}.log`), "utf8"), /\[reviewer\] skipped: no reviewModel/);

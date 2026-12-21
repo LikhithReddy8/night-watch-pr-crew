@@ -59,6 +59,21 @@ Change `"target"` in `night-watch.config.json` to watch any other repo. Checkpoi
 `.omega/night-watch/<date>/`; the readable log goes to `runs/night-<date>.log`. Kill the process with SIGKILL and
 run the same command again: it resumes from the last checkpoint and does not re-fetch PRs already saved.
 
+### The model: your Claude plan, no API key needed
+
+The reviewers call a model through Omega's Claude Code route. By default (`"reviewProvider": "claude-code"`) they run your own
+`claude` binary as `claude -p --output-format json` and use its sign-in, so a Claude plan is enough. Install Claude Code and
+run `claude` once to sign in. Night Watch never reads or forwards your Claude credential. `claude` gets no tools: only the prompt
+goes in and only the JSON answer is read.
+
+```json
+{ "reviewProvider": "claude-code", "claudeModel": "sonnet", "maxModelCallsPerNight": 120 }
+```
+
+If `claude` reports a usage or rate limit, the run logs `paused: plan limit`, waits with backoff and resumes the same step, so a
+long night survives the limit. An API key is optional: set `"reviewProvider": "api"`, `"reviewModel": "anthropic:claude-sonnet-4-6"`,
+`maxSpendUsd` and (if Omega has no built-in price) `modelPrice`, and export the vendor's key variable.
+
 The rest of the crew is planned.
 
 ## License
