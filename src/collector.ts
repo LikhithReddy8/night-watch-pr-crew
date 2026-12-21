@@ -31,6 +31,8 @@ export interface PrRecord {
   title: string;
   url: string;
   files: PrFile[];
+  /** The head commit when collected. Night mode reviews a PR again only when this changes. Absent on PRs saved before this field existed. */
+  headSha?: string;
   /** True when `gh pr view` hit its 100-file cap, so `files` may be missing some. */
   filesMayBeTruncated: boolean;
   /** Dependencies this PR adds, removes or bumps in pyproject.toml, package.json and requirements files. Absent on PRs saved before this field existed. */
@@ -82,6 +84,8 @@ interface RawView {
   number: number;
   title: string;
   url: string;
+  /** The commit the PR's branch points at. */
+  headRefOid?: string;
   files?: { path: string; additions: number; deletions: number }[];
 }
 
@@ -105,7 +109,7 @@ export async function listOpenPrs(gh: GhRunner, config: NightWatchConfig): Promi
 /** Fetch one PR's files and, from its diff, the functions it changes. */
 export async function fetchPr(gh: GhRunner, config: NightWatchConfig, number: number): Promise<PrRecord> {
   const view = JSON.parse(
-    await gh(["pr", "view", String(number), "--repo", config.target, "--json", "number,title,url,files"]),
+    await gh(["pr", "view", String(number), "--repo", config.target, "--json", "number,title,url,files,headRefOid"]),
   ) as RawView;
   const functionsByFile = new Map<string, string[]>();
   let dependencyChanges: DependencyChange[] = [];
@@ -128,6 +132,7 @@ export async function fetchPr(gh: GhRunner, config: NightWatchConfig, number: nu
     title: view.title,
     url: view.url,
     files,
+    ...(typeof view.headRefOid === "string" && /^[0-9A-Za-z_-]{1,64}$/.test(view.headRefOid) ? { headSha: view.headRefOid } : {}),
     filesMayBeTruncated: files.length >= GH_FILE_CAP,
     dependencyChanges,
     ...(changedFunctionsError === undefined ? {} : { changedFunctionsError }),

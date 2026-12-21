@@ -36,6 +36,10 @@ export interface NightWatchConfig {
   reviewModel?: string;
   /** Most US dollars all reviewer model calls of one night may cost. A call that would cross it is not made. */
   maxSpendUsd: number;
+  /** Night mode (`night-watch night`): how long the night lasts, in hours. */
+  nightHours: number;
+  /** Night mode: minutes between the starts of two cycles. */
+  cycleMinutes: number;
   /** Most characters of one PR's diff sent to a reviewer; the rest is cut off and the review says so. */
   maxDiffChars: number;
   /** USD per million tokens for `reviewModel`, when Omega has no built-in price for it. Without a price the spend cap refuses every call. */
@@ -145,6 +149,8 @@ export function parseConfig(raw: unknown, baseDir: string): NightWatchConfig {
     planLimitBackoffMs: wholeNumber(record, "planLimitBackoffMs", 60_000, 1, 3_600_000),
     planLimitMaxWaitMs: wholeNumber(record, "planLimitMaxWaitMs", 21_600_000, 1, 172_800_000),
     ...(reviewModel === undefined ? {} : { reviewModel }),
+    nightHours: number(record, "nightHours", 6, 0.0001, 24),
+    cycleMinutes: number(record, "cycleMinutes", 60, 0.0001, 1440),
     maxSpendUsd: number(record, "maxSpendUsd", 2, 0.0001, 1000),
     maxDiffChars: number(record, "maxDiffChars", 60_000, 1000, 1_000_000),
     ...(modelPrice === undefined ? {} : { modelPrice }),

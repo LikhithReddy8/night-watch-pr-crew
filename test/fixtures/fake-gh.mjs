@@ -1,14 +1,24 @@
 #!/usr/bin/env node
 // A stand-in for the GitHub CLI so tests need no network or login.
 // Every call is appended as one JSON line to $FAKE_GH_LOG.
+// Every PR's head commit is `sha-<n>`. If $FAKE_GH_REBASE_PR is a PR number (and $FAKE_GH_LOG is set), that PR's head becomes
+// `sha-<n>-new` from the second `gh pr list` call on, as if its author pushed between two night-mode cycles.
 // If $FAKE_GH_STALL_PR is a PR number, `gh pr diff <that PR>` writes $FAKE_GH_STALL_MARKER and then hangs,
 // which gives a test time to SIGKILL the process mid-step.
-import { appendFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 
 const args = process.argv.slice(2);
 if (process.env.FAKE_GH_LOG) appendFileSync(process.env.FAKE_GH_LOG, `${JSON.stringify(args)}\n`);
 
 const [group, action, number] = args;
+
+function headSha(n) {
+  const rebased = process.env.FAKE_GH_REBASE_PR === String(n) && process.env.FAKE_GH_LOG && existsSync(process.env.FAKE_GH_LOG);
+  const lists = rebased
+    ? readFileSync(process.env.FAKE_GH_LOG, "utf8").split("\n").filter((line) => line.startsWith('["pr","list"')).length
+    : 0;
+  return lists >= 2 ? `sha-${n}-new` : `sha-${n}`;
+}
 
 const PRS = [
   { number: 1, title: "Add retries to run_sync", isDraft: false },
@@ -60,6 +70,7 @@ if (group === "pr" && action === "list") {
       number: n,
       title: pr?.title ?? "unknown",
       url: `https://github.com/example/repo/pull/${n}`,
+      headRefOid: headSha(n),
       files: [{ path: "pkg/agent.py", additions: 2, deletions: 1 }],
     }),
   );

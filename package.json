@@ -5,11 +5,15 @@
   "description": "Night Watch: an overnight PR-review crew built on Omega.",
   "license": "Apache-2.0",
   "type": "module",
+  "bin": {
+    "night-watch": "src/cli.ts"
+  },
   "engines": {
     "node": ">=22.18.0"
   },
   "scripts": {
     "collect": "node src/cli.ts",
+    "night": "node src/cli.ts night",
     "typecheck": "tsc --noEmit",
     "test": "node --test \"test/*.test.ts\""
   },

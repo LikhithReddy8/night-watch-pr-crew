@@ -42,7 +42,7 @@ export interface ReviewerResult {
   /** Dollars spent through the API route; 0 on the Claude Code route, where a plan has no per-call price. */
   spentUsd: number;
   maxSpendUsd: number;
-  /** `claude` calls made tonight on the Claude Code route. */
+  /** Model calls made tonight (on either route), counting earlier runs of the same night. */
   modelCalls: number;
   /** The one-line usage summary for the terminal, for example `spent $0.0100 of $2.00` or `3 of 120 model calls`. */
   usageLine: string;
@@ -53,6 +53,11 @@ export interface ReviewerOptions {
   date: string;
   /** Replace the GitHub CLI runner (tests). */
   gh?: GhRunner;
+  /**
+   * The folder that keeps the night-wide usage: calls or spend, and any saved plan-limit pause. Night mode runs the
+   * reviewers once per cycle in a folder of their own; this keeps the cap for the whole night. Default: the stage's own folder.
+   */
+  nightState?: SafeRoot;
   /** Replace the API model provider (tests). It forces the `api` route. Without it, `config.reviewProvider` decides. */
   provider?: ModelProvider;
 }
@@ -117,6 +122,7 @@ interface ReviewContext {
   gh: GhRunner;
   model: ModelClient;
   prs: Map<number, PrRecord>;
+  usageState: SafeRoot;
   usageFile: string;
 }
 
@@ -136,7 +142,7 @@ async function loadDiff(ctx: ReviewContext, pr: number): Promise<{ diff: string;
 }
 
 function saveUsage(ctx: ReviewContext): void {
-  writeJsonAtomic(ctx.state, ctx.usageFile, ctx.model.usage());
+  writeJsonAtomic(ctx.usageState, ctx.usageFile, ctx.model.usage());
 }
 
 async function reviewOne(ctx: ReviewContext, pr: number, role: ReviewerRole): Promise<Record<string, string | number | boolean>> {
@@ -208,6 +214,8 @@ export function readReviews(state: SafeRoot, date: string, prs: readonly number[
 
 interface ChosenModel {
   model: ModelClient;
+  /** Where the usage file and the pause live. */
+  usageState: SafeRoot;
   /** The file the client's usage is saved to after every call. */
   usageFile: string;
   /** True when an earlier run of the same night already used the model. */
@@ -221,23 +229,26 @@ interface ChosenModel {
  */
 function chooseModel(options: ReviewerOptions, state: SafeRoot, night: Night, log: LogFn): ChosenModel | string {
   const { config } = options;
+  const usageState = options.nightState ?? state;
   if (options.provider !== undefined || config.reviewProvider === "api") {
     const provider = options.provider ?? providerFromConfig(config);
     if (provider === undefined) return "no reviewModel in the config, so no model call is made";
-    const initialSpend = loadSpend(state, night.reviewSpendFile);
+    const initialSpend = loadSpend(usageState, night.reviewSpendFile);
+    const initialCalls = loadCalls(usageState, night.reviewSpendFile);
     const model = createModelClient({
       provider,
+      initialCalls,
       maxUsd: config.maxSpendUsd,
       ...(config.modelPrice ? { price: config.modelPrice } : {}),
       ...(initialSpend ? { initialSpend } : {}),
     });
-    return { model, usageFile: night.reviewSpendFile, priorUsage: initialSpend !== undefined };
+    return { model, usageState, usageFile: night.reviewSpendFile, priorUsage: initialSpend !== undefined };
   }
 
   const binary = findClaudeCodeBinary(config.claudeBin === undefined ? {} : { explicitPath: config.claudeBin });
   if (!binary.ok) return "Claude Code (`claude`) was not found, so no model call is made";
   state.mkdir(night.claudeCwd);
-  const initialCalls = loadCalls(state, night.reviewCallsFile);
+  const initialCalls = loadCalls(usageState, night.reviewCallsFile);
   const model = createClaudeClient({
     binary: binary.path,
     cwd: state.path(night.claudeCwd),
@@ -246,7 +257,7 @@ function chooseModel(options: ReviewerOptions, state: SafeRoot, night: Night, lo
     initialCalls,
     backoffMs: config.planLimitBackoffMs,
     maxWaitMs: config.planLimitMaxWaitMs,
-    pause: pauseStore(state, night.reviewPauseFile),
+    pause: pauseStore(usageState, night.reviewPauseFile),
     onPause: (info) => {
       const seconds = (info.waitMs / 1000).toFixed(info.waitMs < 10_000 ? 1 : 0);
       log(
@@ -257,7 +268,7 @@ function chooseModel(options: ReviewerOptions, state: SafeRoot, night: Night, lo
       );
     },
   });
-  return { model, usageFile: night.reviewCallsFile, priorUsage: initialCalls > 0 };
+  return { model, usageState, usageFile: night.reviewCallsFile, priorUsage: initialCalls > 0 };
 }
 
 /**
@@ -281,7 +292,7 @@ export async function runReviewers(options: ReviewerOptions): Promise<ReviewerRe
     log("reviewer", `skipped: ${chosen}`);
     return { status: "skipped", date, reviews: [], spentUsd: 0, maxSpendUsd: config.maxSpendUsd, modelCalls: 0, usageLine: "" };
   }
-  const { model, usageFile, priorUsage } = chosen;
+  const { model, usageState, usageFile, priorUsage } = chosen;
   const ctx: ReviewContext = {
     config,
     date,
@@ -290,6 +301,7 @@ export async function runReviewers(options: ReviewerOptions): Promise<ReviewerRe
     gh: options.gh ?? createGh(config.ghBin),
     model,
     prs: new Map(collected.prs.map((pr) => [pr.number, pr])),
+    usageState,
     usageFile,
   };
   if (priorUsage) log("reviewer", model.priorLine());
@@ -333,7 +345,7 @@ export async function runReviewers(options: ReviewerOptions): Promise<ReviewerRe
     provider: model.kind,
     spentUsd: model.spentUsd(),
     maxSpendUsd: config.maxSpendUsd,
-    modelCalls: model.kind === "claude-code" ? (model.usage().calls ?? 0) : 0,
+    modelCalls: model.usage().calls ?? 0,
     usageLine,
   };
 }

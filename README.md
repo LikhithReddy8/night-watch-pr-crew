@@ -95,6 +95,18 @@ Credentials stay outside the repo: the file is read only at the moment of sendin
 checkpointed or committed (errors are redacted against its values). Sending is its own checkpointed step, so a resume
 never sends the mail twice. If a send fails, the failure is logged and the night still succeeds; the next run tries again.
 
+### Night mode: the crew all night
+
+```bash
+npm run night -- --hours 6 --every 60m      # or: node src/cli.ts night --hours 6 --every 60m
+```
+
+(also as config: `nightHours`, `cycleMinutes`). Each cycle is its own Omega run: Collector, Conflict Detector, Reviewers, Judge,
+Reporter. After the first, a cycle sends only PRs that are new or whose head commit changed to the model and reuses the earlier
+findings for the rest. `maxModelCallsPerNight` (or the spend cap) covers the whole night. After every cycle a heartbeat line goes to
+`runs/<date>/run.log` and the morning report is overwritten; the email, if configured, goes out once, after the last cycle. State is
+checkpointed per cycle and per stage, so a SIGKILL resumes in the same cycle at the same step.
+
 The Dependency Scout, Benchmarker and Fixer are planned.
 
 ## Watch it in Omega Studio

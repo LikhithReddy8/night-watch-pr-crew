@@ -12,6 +12,7 @@ export const FAKE_GH = join(ROOT, "test", "fixtures", "fake-gh.mjs");
 export const FAKE_CLAUDE = join(ROOT, "test", "fixtures", "fake-claude.mjs");
 export const CLI = join(ROOT, "src", "cli.ts");
 export const RUN_NIGHT = join(ROOT, "test", "fixtures", "run-night.ts");
+export const RUN_NIGHT_MODE = join(ROOT, "test", "fixtures", "run-night-mode.ts");
 export const DATE = "2026-01-01";
 export const LOG_LINE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z \[[\w-]+\] .+$/;
 
@@ -30,6 +31,8 @@ export function scratch(t: TestContext) {
     maxModelCallsPerNight: 120,
     planLimitBackoffMs: 50,
     planLimitMaxWaitMs: 60_000,
+    nightHours: 6,
+    cycleMinutes: 60,
     maxSpendUsd: 1,
     maxDiffChars: 60_000,
     modelPrice: FAKE_PRICE,

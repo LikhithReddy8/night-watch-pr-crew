@@ -211,7 +211,7 @@ log file is appended with a synchronous write per line, so a line is on disk bef
 `src/gh.ts` runs the GitHub CLI with `execFile` (no shell). The Collector uses three commands, all read-only:
 
 - `gh pr list --repo <target> --state open --draft=false --limit <maxPrs> --json number,title,isDraft`
-- `gh pr view <n> --repo <target> --json number,title,url,files`
+- `gh pr view <n> --repo <target> --json number,title,url,files,headRefOid`
 - `gh pr diff <n> --repo <target>`
 
 Changed functions come from the diff text (`src/diff.ts`): it follows `def`, `class`, `function`, `fn` and `func`
@@ -252,6 +252,22 @@ cap. A PR a cap refused has no review file; a failed call or unusable answer is 
 
 `test/claude.test.ts` and `test/reviewer.test.ts` use a fake `claude` (`test/fixtures/fake-claude.mjs`) and a fake API model; the
 real ones are never called. They include SIGKILL inside a call and SIGKILL during a plan-limit pause.
+
+## Night mode (built)
+
+`src/night-mode.ts`, started by `night-watch night --hours 6 --every 60m` (config `nightHours`, `cycleMinutes`). A night is a list of
+cycles; cycle *n* starts at `start + (n-1) * every`. Each cycle is one Omega workflow (`cycle-<n>`, steps collect, detect, review,
+judge, report, heartbeat) with its own checkpoint `cycles/<n>/cycle.checkpoint.json`; the stages inside keep their own checkpoints in
+the cycle's folder `.omega/night-watch/<date>/cycles/<n>/<date>/`.
+
+- **Reuse.** In cycle *n* > 1, a PR whose `headSha` (from `gh pr view ... headRefOid`) equals the one in cycle *n-1* keeps that cycle's
+  finished reviews and saved diff; only new or changed PRs, and reviews that failed, go to the model.
+- **Night-wide cap.** The call count (`review-calls.json`) or spend (`review-spend.json`) and any saved plan-limit pause live in the
+  night's own folder, not the cycle's, so the cap covers all cycles.
+- **Heartbeat.** After each cycle one line goes to `runs/<date>/run.log`: cycle, PRs seen, new reviews, calls used, verdict counts.
+  The morning report is rewritten after every cycle; the email and any issue go out only after the last.
+- **Resume.** `night.json` keeps the start time. After a SIGKILL a finished cycle is skipped and the running cycle resumes at its step
+  (`test/night-mode.test.ts` kills inside cycle 2).
 
 ## How the SonarQube MCP tools fit
 

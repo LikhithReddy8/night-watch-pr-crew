@@ -38,6 +38,8 @@ export interface ReporterOptions {
   date: string;
   /** Replace the GitHub CLI runner (tests). Only used to open the issue. */
   gh?: GhRunner;
+  /** The folder that keeps the night-wide model spend, when the stage runs in a folder of its own (night mode). Default: the stage's own folder. */
+  nightState?: SafeRoot;
   /** `owner/repo` of OUR OWN repository to post the report to as one GitHub Issue. Without it no issue is opened. */
   issueRepo?: string;
   /** Replace the mail server (tests). The default is smtp.gmail.com on port 465. Only used when `config.emailEnvFile` is set. */
@@ -209,7 +211,7 @@ export async function runReporter(options: ReporterOptions): Promise<ReportResul
     execute: async () => {
       const judge = readJson<JudgeFile>(state, judgeFile);
       const logName = `night-${date}.log`;
-      const spent = spentUsd(state, night.reviewSpendFile);
+      const spent = spentUsd(options.nightState ?? state, night.reviewSpendFile);
       const report = buildReport({
         date,
         target: judge.target,

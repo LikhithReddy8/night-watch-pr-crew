@@ -7,6 +7,7 @@
 //   FAKE_CLAUDE_LIMIT_COUNT  how many calls hit the limit before one succeeds
 //   FAKE_CLAUDE_LIMIT_ALWAYS set to `1`: every call answers with the usage limit
 //   FAKE_CLAUDE_STALL        a marker file; the call named by FAKE_CLAUDE_STALL_CALL (`<pr> <role>`) writes it and hangs
+//   FAKE_CLAUDE_STALL_NTH    with FAKE_CLAUDE_STALL_COUNT (a counter file): stall only the nth call with that name
 //   FAKE_CLAUDE_TOOL         set to `1`: the call answers as if it had tried a tool (a permission denial)
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { fakeFindings } from "./fake-model.ts";
@@ -43,8 +44,14 @@ if (limitFile) {
 }
 
 if (process.env.FAKE_CLAUDE_STALL && process.env.FAKE_CLAUDE_STALL_CALL === `${pr} ${role}`) {
-  writeFileSync(process.env.FAKE_CLAUDE_STALL, "stalled");
-  await new Promise((done) => setTimeout(done, 120_000));
+  // FAKE_CLAUDE_STALL_NTH (default 1): stall only the nth call with that name, counted in FAKE_CLAUDE_STALL_COUNT.
+  const countFile = process.env.FAKE_CLAUDE_STALL_COUNT;
+  const seen = countFile && existsSync(countFile) ? Number(readFileSync(countFile, "utf8")) : 0;
+  if (countFile) writeFileSync(countFile, String(seen + 1));
+  if (seen + 1 === Number(process.env.FAKE_CLAUDE_STALL_NTH ?? 1)) {
+    writeFileSync(process.env.FAKE_CLAUDE_STALL, "stalled");
+    await new Promise((done) => setTimeout(done, 120_000));
+  }
 }
 
 if (process.env.FAKE_CLAUDE_TOOL === "1") {

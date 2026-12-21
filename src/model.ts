@@ -44,6 +44,8 @@ export interface ModelClientOptions {
   price?: ModelPrice;
   /** Spend already made earlier in the same night (a restart), so the cap covers the whole night. */
   initialSpend?: OmegaSpend;
+  /** Calls already made earlier in the same night (a restart), for the usage counter. */
+  initialCalls?: number;
 }
 
 /**
@@ -61,14 +63,16 @@ export function createModelClient(options: ModelClientOptions): ModelClient {
   });
   const provider = createSpendBudgetedModelProvider(options.provider, ledger);
   const cap = `$${options.maxUsd.toFixed(2)}`;
+  let calls = options.initialCalls ?? 0;
   return {
     kind: "api",
     provider: options.provider.id,
     async ask({ name, instructions, prompt }) {
+      calls += 1;
       const output = await runAgent({ name, instructions, model: provider.id }, prompt, { providers: [provider] });
       return typeof output.content === "string" ? output.content : JSON.stringify(output.content);
     },
-    usage: () => ({ ...ledger.snapshot() }),
+    usage: () => ({ ...ledger.snapshot(), calls }),
     usageLine: () => `spent $${ledger.snapshot().usd.toFixed(4)} of ${cap}`,
     priorLine: () => `spend so far tonight: $${ledger.snapshot().usd.toFixed(4)} of ${cap}`,
     spentUsd: () => ledger.snapshot().usd,
