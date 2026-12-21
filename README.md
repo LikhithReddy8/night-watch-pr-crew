@@ -109,6 +109,19 @@ checkpointed per cycle and per stage, so a SIGKILL resumes in the same cycle at 
 
 The Dependency Scout, Benchmarker and Fixer are planned.
 
+## Running the 6-hour night
+
+```bash
+scripts/night-supervisor.sh --date 2026-12-22 --hours 6 --every 60m   # all three optional
+```
+
+It starts Omega Studio (loopback, port 4318; URL logged), runs `night-watch night` under `caffeinate -dis`, restarts it after 30s
+if it exits non-zero (up to 20 times, resuming from the checkpoint), then exports the traces and stops Studio.
+Logs: `runs/<date>/run.log` (supervisor and night) and `runs/<date>/studio.log`. Report: `runs/<date>/`. Traces: `runs/<date>/omega-traces/`.
+
+Kill-and-resume test: start it, wait for the first heartbeat in `run.log`, run `pkill -9 -f "src/cli.ts night"`, and watch `run.log`:
+it logs the restart, waits 30s and continues in the same cycle at the same step.
+
 ## Watch it in Omega Studio
 
 Omega Studio (`omega dev`, from `@future-agi/omega`, Node 22.18+) lists each crew member as a workflow and shows its
