@@ -180,12 +180,12 @@ test("SIGKILL while paused on a plan limit, then restart: the saved pause is wai
   const { dir, config, ghLog, configFile } = scratch(t);
   const claudeLog = join(dir, "claude-calls.jsonl");
   const limitFile = join(dir, "limit-count");
-  writeFileSync(configFile, JSON.stringify({ ...JSON.parse(readFileSync(configFile, "utf8")) as object, planLimitBackoffMs: 2500 }));
+  writeFileSync(configFile, JSON.stringify({ ...JSON.parse(readFileSync(configFile, "utf8")) as object, planLimitBackoffMs: 8000 }));
   const env = { FAKE_GH_LOG: ghLog, FAKE_CLAUDE_LOG: claudeLog, FAKE_CLAUDE_LIMIT_FILE: limitFile, NIGHT_ROUTE: "claude-code" };
   const nightDir = join(config.stateDir, DATE);
   const pauseFile = join(nightDir, "review.pause.json");
 
-  // First process: the first reviewer call hits the plan limit and pauses for 2.5s. Kill it during the pause.
+  // First process: the first reviewer call hits the plan limit and pauses for 8s, long enough that a busy machine cannot let it run out before the restart. Kill it during the pause.
   const first = runCli([], nodeEnv(env), dir, RUN_NIGHT);
   await waitFor(pauseFile);
   process.kill(-(first.child.pid as number), "SIGKILL");
