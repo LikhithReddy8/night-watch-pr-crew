@@ -6,6 +6,5 @@
   "ghBin": "gh",
   "reviewProvider": "claude-code",
   "claudeModel": "sonnet",
-  "maxModelCallsPerNight": 120,
-  "emailEnvFile": "~/.trading-agent/.env"
+  "maxModelCallsPerNight": 120
 }
