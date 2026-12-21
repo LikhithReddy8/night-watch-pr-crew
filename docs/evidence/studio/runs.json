@@ -1,0 +1,139 @@
+{
+  "request": "GET /studio/v1/runs",
+  "status": 200,
+  "response": {
+    "runs": [
+      {
+        "id": "workflow_run_a205ab36-f5ab-4ba6-b54f-49420634ed70",
+        "workflowId": "reviewers",
+        "traceId": "trace_ee5707b6-df69-4eee-93c5-f586d9009bf5",
+        "status": "succeeded",
+        "createdAt": "2026-12-21T14:04:55.728Z",
+        "updatedAt": "2026-12-21T14:04:55.740Z",
+        "lastCheckpointId": "workflow_checkpoint_c0e3cfa7-b9fb-45f5-bcb6-673bf1d5da6e",
+        "threadId": "thread_577ec4fe-facf-42ce-9152-609a84d5977e",
+        "entryId": "reviewers",
+        "project": null,
+        "startedBy": {
+          "kind": "api"
+        },
+        "runRecord": {
+          "schema": "omega.run-record/v1",
+          "runId": "workflow_run_a205ab36-f5ab-4ba6-b54f-49420634ed70",
+          "kind": "chat-turn",
+          "source": "api",
+          "title": "night-watch reviewers",
+          "agent": {
+            "id": "reviewers",
+            "name": "reviewers"
+          },
+          "threadId": "thread_577ec4fe-facf-42ce-9152-609a84d5977e",
+          "turnIndex": 1,
+          "status": "done",
+          "times": {
+            "createdAt": "2026-12-21T14:04:55.728Z",
+            "startedAt": "2026-12-21T14:04:55.728Z",
+            "endedAt": "2026-12-21T14:04:55.739Z",
+            "durationMs": 11
+          },
+          "steps": {
+            "total": 1,
+            "finished": 1,
+            "failed": 0,
+            "running": 0,
+            "waitingApproval": 0,
+            "timedOut": 0
+          }
+        }
+      },
+      {
+        "id": "workflow_run_345c95f5-ac5a-401a-ad9c-ad124e3e904b",
+        "workflowId": "conflict-detector",
+        "traceId": "trace_249f5d8b-4904-48b5-add8-1472714f5e7c",
+        "status": "succeeded",
+        "createdAt": "2026-12-21T14:04:55.682Z",
+        "updatedAt": "2026-12-21T14:04:55.715Z",
+        "lastCheckpointId": "workflow_checkpoint_493efbea-e933-4574-8edb-8744ff1094cb",
+        "threadId": "thread_ae4c3edb-2e01-4c80-849a-c245a319457e",
+        "entryId": "conflict-detector",
+        "project": null,
+        "startedBy": {
+          "kind": "api"
+        },
+        "runRecord": {
+          "schema": "omega.run-record/v1",
+          "runId": "workflow_run_345c95f5-ac5a-401a-ad9c-ad124e3e904b",
+          "kind": "chat-turn",
+          "source": "api",
+          "title": "night-watch conflict-detector",
+          "agent": {
+            "id": "conflict-detector",
+            "name": "conflict-detector"
+          },
+          "threadId": "thread_ae4c3edb-2e01-4c80-849a-c245a319457e",
+          "turnIndex": 1,
+          "status": "done",
+          "times": {
+            "createdAt": "2026-12-21T14:04:55.682Z",
+            "startedAt": "2026-12-21T14:04:55.682Z",
+            "endedAt": "2026-12-21T14:04:55.713Z",
+            "durationMs": 31
+          },
+          "steps": {
+            "total": 1,
+            "finished": 1,
+            "failed": 0,
+            "running": 0,
+            "waitingApproval": 0,
+            "timedOut": 0
+          }
+        }
+      },
+      {
+        "id": "workflow_run_ab9d9c2e-3158-4bae-ba58-37a024d4dd6f",
+        "workflowId": "collector",
+        "traceId": "trace_f7b41254-eb22-486c-9c63-675dd193fb28",
+        "status": "succeeded",
+        "createdAt": "2026-12-21T14:04:52.995Z",
+        "updatedAt": "2026-12-21T14:04:53.314Z",
+        "lastCheckpointId": "workflow_checkpoint_a24913fb-36a1-4d1a-b667-49cf94679f1b",
+        "threadId": "thread_bc057953-7151-4f7e-8b04-009b4c6b4c37",
+        "entryId": "collector",
+        "project": null,
+        "startedBy": {
+          "kind": "api"
+        },
+        "runRecord": {
+          "schema": "omega.run-record/v1",
+          "runId": "workflow_run_ab9d9c2e-3158-4bae-ba58-37a024d4dd6f",
+          "kind": "chat-turn",
+          "source": "api",
+          "title": "night-watch collector",
+          "agent": {
+            "id": "collector",
+            "name": "collector"
+          },
+          "threadId": "thread_bc057953-7151-4f7e-8b04-009b4c6b4c37",
+          "turnIndex": 1,
+          "status": "done",
+          "times": {
+            "createdAt": "2026-12-21T14:04:52.995Z",
+            "startedAt": "2026-12-21T14:04:52.995Z",
+            "endedAt": "2026-12-21T14:04:53.312Z",
+            "durationMs": 317
+          },
+          "steps": {
+            "total": 1,
+            "finished": 1,
+            "failed": 0,
+            "running": 0,
+            "waitingApproval": 0,
+            "timedOut": 0
+          }
+        }
+      }
+    ],
+    "total": 3,
+    "nextOffset": null
+  }
+}

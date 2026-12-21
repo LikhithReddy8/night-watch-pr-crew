@@ -1,0 +1,53 @@
+{
+  "request": "GET /studio/v1/entries",
+  "status": 200,
+  "response": {
+    "entries": [
+      {
+        "id": "collector",
+        "kind": "workflow",
+        "label": "Collector",
+        "source": {
+          "module": "./src/studio.ts",
+          "export": "collector"
+        },
+        "status": "ready",
+        "loadError": null,
+        "runnable": true,
+        "default": true,
+        "fingerprint": "sha256:9072ec3c25341e76404543b66dcd99dbb09acfe241033cd3e357baeed0c97c85",
+        "description": "Lists the open non-draft PRs of the target repo and saves each one's files, changed functions and dependency changes."
+      },
+      {
+        "id": "conflict-detector",
+        "kind": "workflow",
+        "label": "Conflict Detector",
+        "source": {
+          "module": "./src/studio.ts",
+          "export": "conflictDetector"
+        },
+        "status": "ready",
+        "loadError": null,
+        "runnable": true,
+        "default": false,
+        "fingerprint": "sha256:b9a811d14919855db8a4d67f3e3052276b0549a7870c783a8acc7a0488480bc7",
+        "description": "Finds PRs that change the same function, the same file or the same dependency, and says which to review first."
+      },
+      {
+        "id": "reviewers",
+        "kind": "workflow",
+        "label": "Reviewers",
+        "source": {
+          "module": "./src/studio.ts",
+          "export": "reviewers"
+        },
+        "status": "ready",
+        "loadError": null,
+        "runnable": true,
+        "default": false,
+        "fingerprint": "sha256:afe465b43a312eb7e05ec29950d676fc61c89b2db1dc084ac965d3f198b41d4a",
+        "description": "The Correctness and Security + Observability reviewers: findings with evidence for every PR, under a spend cap."
+      }
+    ]
+  }
+}

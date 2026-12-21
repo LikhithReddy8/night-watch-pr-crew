@@ -1,0 +1,87 @@
+{
+  "request": "GET /studio/v1/entries/reviewers/graph",
+  "status": 200,
+  "response": {
+    "protocol": "studio-graph/1",
+    "entryId": "reviewers",
+    "kind": "workflow",
+    "static": true,
+    "workflowId": "reviewers",
+    "name": "Reviewers",
+    "fingerprint": "sha256:afe465b43a312eb7e05ec29950d676fc61c89b2db1dc084ac965d3f198b41d4a",
+    "entryNodeIds": [
+      "input"
+    ],
+    "outputNodeId": "final",
+    "xray": {
+      "requested": 0,
+      "available": 0
+    },
+    "nodes": [
+      {
+        "id": "input",
+        "localId": "input",
+        "parentId": null,
+        "depth": 0,
+        "kind": "input",
+        "label": null,
+        "description": null,
+        "config": null,
+        "fingerprint": "sha256:030e978a9fcbd61215fa4da83638da7b7edbe2604564fd906ae189bb4a92f5d6",
+        "subgraph": null
+      },
+      {
+        "id": "review",
+        "localId": "review",
+        "parentId": null,
+        "depth": 0,
+        "kind": "tool",
+        "label": null,
+        "description": null,
+        "config": {
+          "tool": "run_reviewers",
+          "arguments": {}
+        },
+        "fingerprint": "sha256:1076638c1459d0bbae33d6847ac5abe42ac1c9841c0f8cded0ebe8de744b7488",
+        "subgraph": null
+      },
+      {
+        "id": "final",
+        "localId": "final",
+        "parentId": null,
+        "depth": 0,
+        "kind": "output",
+        "label": null,
+        "description": null,
+        "config": null,
+        "fingerprint": "sha256:a17edd32c777f85eba0175afb7d4f8a2788a90ad14ea78f6594cd879f17b8511",
+        "subgraph": null
+      }
+    ],
+    "edges": [
+      {
+        "id": "input-review",
+        "localId": "input-review",
+        "parentId": null,
+        "source": "input",
+        "target": "review",
+        "kind": null,
+        "label": null,
+        "condition": null,
+        "config": null
+      },
+      {
+        "id": "review-final",
+        "localId": "review-final",
+        "parentId": null,
+        "source": "review",
+        "target": "final",
+        "kind": null,
+        "label": null,
+        "condition": null,
+        "config": null
+      }
+    ],
+    "issues": []
+  }
+}

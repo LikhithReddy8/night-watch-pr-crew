@@ -1,0 +1,444 @@
+{
+  "request": "GET /studio/v1/runs/workflow_run_345c95f5-ac5a-401a-ad9c-ad124e3e904b/checkpoints",
+  "status": 200,
+  "response": {
+    "order": "newest_first",
+    "items": [
+      {
+        "runId": "workflow_run_345c95f5-ac5a-401a-ad9c-ad124e3e904b",
+        "threadId": "thread_ae4c3edb-2e01-4c80-849a-c245a319457e",
+        "checkpoint": {
+          "id": "workflow_checkpoint_493efbea-e933-4574-8edb-8744ff1094cb",
+          "phase": "finished",
+          "superstep": 2,
+          "createdAt": "2026-12-21T14:04:55.713Z",
+          "completedNodeIds": [
+            "input",
+            "detect",
+            "final"
+          ],
+          "scheduledNodeIds": [
+            "input",
+            "detect",
+            "final"
+          ],
+          "matchedEdgeIds": [
+            "input-detect",
+            "detect-final"
+          ],
+          "nextNodeIds": [],
+          "state": {
+            "input": {
+              "input": "night-watch conflict-detector"
+            },
+            "nodes": {
+              "input": {
+                "input": "night-watch conflict-detector"
+              },
+              "detect": {
+                "id": "tool_call_442fdeaa-8d2c-42c4-803c-b5f789b9daa9",
+                "name": "run_conflict_detector",
+                "ok": true,
+                "content": {
+                  "date": "2026-01-02",
+                  "conflicts": 2
+                },
+                "metadata": {
+                  "durationMs": 9
+                }
+              },
+              "final": {
+                "id": "tool_call_442fdeaa-8d2c-42c4-803c-b5f789b9daa9",
+                "name": "run_conflict_detector",
+                "ok": true,
+                "content": {
+                  "date": "2026-01-02",
+                  "conflicts": 2
+                },
+                "metadata": {
+                  "durationMs": 9
+                }
+              }
+            },
+            "steps": [
+              {
+                "nodeId": "input",
+                "kind": "input",
+                "status": "succeeded",
+                "superstep": 0,
+                "startedAt": "2026-12-21T14:04:55.688Z",
+                "endedAt": "2026-12-21T14:04:55.690Z",
+                "input": {
+                  "input": "night-watch conflict-detector"
+                },
+                "output": {
+                  "input": "night-watch conflict-detector"
+                }
+              },
+              {
+                "nodeId": "detect",
+                "kind": "tool",
+                "status": "succeeded",
+                "superstep": 1,
+                "startedAt": "2026-12-21T14:04:55.693Z",
+                "endedAt": "2026-12-21T14:04:55.708Z",
+                "input": {
+                  "input": "night-watch conflict-detector"
+                },
+                "output": {
+                  "id": "tool_call_442fdeaa-8d2c-42c4-803c-b5f789b9daa9",
+                  "name": "run_conflict_detector",
+                  "ok": true,
+                  "content": {
+                    "date": "2026-01-02",
+                    "conflicts": 2
+                  },
+                  "metadata": {
+                    "durationMs": 9
+                  }
+                },
+                "toolResult": {
+                  "id": "tool_call_442fdeaa-8d2c-42c4-803c-b5f789b9daa9",
+                  "name": "run_conflict_detector",
+                  "ok": true,
+                  "content": {
+                    "date": "2026-01-02",
+                    "conflicts": 2
+                  },
+                  "metadata": {
+                    "durationMs": 9
+                  }
+                }
+              },
+              {
+                "nodeId": "final",
+                "kind": "output",
+                "status": "succeeded",
+                "superstep": 2,
+                "startedAt": "2026-12-21T14:04:55.711Z",
+                "endedAt": "2026-12-21T14:04:55.712Z",
+                "input": {
+                  "id": "tool_call_442fdeaa-8d2c-42c4-803c-b5f789b9daa9",
+                  "name": "run_conflict_detector",
+                  "ok": true,
+                  "content": {
+                    "date": "2026-01-02",
+                    "conflicts": 2
+                  },
+                  "metadata": {
+                    "durationMs": 9
+                  }
+                },
+                "output": {
+                  "id": "tool_call_442fdeaa-8d2c-42c4-803c-b5f789b9daa9",
+                  "name": "run_conflict_detector",
+                  "ok": true,
+                  "content": {
+                    "date": "2026-01-02",
+                    "conflicts": 2
+                  },
+                  "metadata": {
+                    "durationMs": 9
+                  }
+                }
+              }
+            ]
+          },
+          "graphFingerprint": "1fca79c05075928113519694a214cc8c3fdb1b1d3d07ef070b4bcc764d2eb704"
+        }
+      },
+      {
+        "runId": "workflow_run_345c95f5-ac5a-401a-ad9c-ad124e3e904b",
+        "threadId": "thread_ae4c3edb-2e01-4c80-849a-c245a319457e",
+        "checkpoint": {
+          "id": "workflow_checkpoint_914a73c2-c39c-4c4f-9ea2-72dbe0ba984c",
+          "phase": "after_superstep",
+          "superstep": 2,
+          "createdAt": "2026-12-21T14:04:55.713Z",
+          "completedNodeIds": [
+            "input",
+            "detect",
+            "final"
+          ],
+          "scheduledNodeIds": [
+            "input",
+            "detect",
+            "final"
+          ],
+          "matchedEdgeIds": [
+            "input-detect",
+            "detect-final"
+          ],
+          "nextNodeIds": [],
+          "state": {
+            "input": {
+              "input": "night-watch conflict-detector"
+            },
+            "nodes": {
+              "input": {
+                "input": "night-watch conflict-detector"
+              },
+              "detect": {
+                "id": "tool_call_442fdeaa-8d2c-42c4-803c-b5f789b9daa9",
+                "name": "run_conflict_detector",
+                "ok": true,
+                "content": {
+                  "date": "2026-01-02",
+                  "conflicts": 2
+                },
+                "metadata": {
+                  "durationMs": 9
+                }
+              },
+              "final": {
+                "id": "tool_call_442fdeaa-8d2c-42c4-803c-b5f789b9daa9",
+                "name": "run_conflict_detector",
+                "ok": true,
+                "content": {
+                  "date": "2026-01-02",
+                  "conflicts": 2
+                },
+                "metadata": {
+                  "durationMs": 9
+                }
+              }
+            },
+            "steps": [
+              {
+                "nodeId": "input",
+                "kind": "input",
+                "status": "succeeded",
+                "superstep": 0,
+                "startedAt": "2026-12-21T14:04:55.688Z",
+                "endedAt": "2026-12-21T14:04:55.690Z",
+                "input": {
+                  "input": "night-watch conflict-detector"
+                },
+                "output": {
+                  "input": "night-watch conflict-detector"
+                }
+              },
+              {
+                "nodeId": "detect",
+                "kind": "tool",
+                "status": "succeeded",
+                "superstep": 1,
+                "startedAt": "2026-12-21T14:04:55.693Z",
+                "endedAt": "2026-12-21T14:04:55.708Z",
+                "input": {
+                  "input": "night-watch conflict-detector"
+                },
+                "output": {
+                  "id": "tool_call_442fdeaa-8d2c-42c4-803c-b5f789b9daa9",
+                  "name": "run_conflict_detector",
+                  "ok": true,
+                  "content": {
+                    "date": "2026-01-02",
+                    "conflicts": 2
+                  },
+                  "metadata": {
+                    "durationMs": 9
+                  }
+                },
+                "toolResult": {
+                  "id": "tool_call_442fdeaa-8d2c-42c4-803c-b5f789b9daa9",
+                  "name": "run_conflict_detector",
+                  "ok": true,
+                  "content": {
+                    "date": "2026-01-02",
+                    "conflicts": 2
+                  },
+                  "metadata": {
+                    "durationMs": 9
+                  }
+                }
+              },
+              {
+                "nodeId": "final",
+                "kind": "output",
+                "status": "succeeded",
+                "superstep": 2,
+                "startedAt": "2026-12-21T14:04:55.711Z",
+                "endedAt": "2026-12-21T14:04:55.712Z",
+                "input": {
+                  "id": "tool_call_442fdeaa-8d2c-42c4-803c-b5f789b9daa9",
+                  "name": "run_conflict_detector",
+                  "ok": true,
+                  "content": {
+                    "date": "2026-01-02",
+                    "conflicts": 2
+                  },
+                  "metadata": {
+                    "durationMs": 9
+                  }
+                },
+                "output": {
+                  "id": "tool_call_442fdeaa-8d2c-42c4-803c-b5f789b9daa9",
+                  "name": "run_conflict_detector",
+                  "ok": true,
+                  "content": {
+                    "date": "2026-01-02",
+                    "conflicts": 2
+                  },
+                  "metadata": {
+                    "durationMs": 9
+                  }
+                }
+              }
+            ]
+          },
+          "graphFingerprint": "1fca79c05075928113519694a214cc8c3fdb1b1d3d07ef070b4bcc764d2eb704"
+        }
+      },
+      {
+        "runId": "workflow_run_345c95f5-ac5a-401a-ad9c-ad124e3e904b",
+        "threadId": "thread_ae4c3edb-2e01-4c80-849a-c245a319457e",
+        "checkpoint": {
+          "id": "workflow_checkpoint_230a0c4d-bc92-40af-936d-a1fed8bea486",
+          "phase": "after_superstep",
+          "superstep": 1,
+          "createdAt": "2026-12-21T14:04:55.709Z",
+          "completedNodeIds": [
+            "input",
+            "detect"
+          ],
+          "scheduledNodeIds": [
+            "input",
+            "detect"
+          ],
+          "matchedEdgeIds": [
+            "input-detect",
+            "detect-final"
+          ],
+          "nextNodeIds": [
+            "final"
+          ],
+          "state": {
+            "input": {
+              "input": "night-watch conflict-detector"
+            },
+            "nodes": {
+              "input": {
+                "input": "night-watch conflict-detector"
+              },
+              "detect": {
+                "id": "tool_call_442fdeaa-8d2c-42c4-803c-b5f789b9daa9",
+                "name": "run_conflict_detector",
+                "ok": true,
+                "content": {
+                  "date": "2026-01-02",
+                  "conflicts": 2
+                },
+                "metadata": {
+                  "durationMs": 9
+                }
+              }
+            },
+            "steps": [
+              {
+                "nodeId": "input",
+                "kind": "input",
+                "status": "succeeded",
+                "superstep": 0,
+                "startedAt": "2026-12-21T14:04:55.688Z",
+                "endedAt": "2026-12-21T14:04:55.690Z",
+                "input": {
+                  "input": "night-watch conflict-detector"
+                },
+                "output": {
+                  "input": "night-watch conflict-detector"
+                }
+              },
+              {
+                "nodeId": "detect",
+                "kind": "tool",
+                "status": "succeeded",
+                "superstep": 1,
+                "startedAt": "2026-12-21T14:04:55.693Z",
+                "endedAt": "2026-12-21T14:04:55.708Z",
+                "input": {
+                  "input": "night-watch conflict-detector"
+                },
+                "output": {
+                  "id": "tool_call_442fdeaa-8d2c-42c4-803c-b5f789b9daa9",
+                  "name": "run_conflict_detector",
+                  "ok": true,
+                  "content": {
+                    "date": "2026-01-02",
+                    "conflicts": 2
+                  },
+                  "metadata": {
+                    "durationMs": 9
+                  }
+                },
+                "toolResult": {
+                  "id": "tool_call_442fdeaa-8d2c-42c4-803c-b5f789b9daa9",
+                  "name": "run_conflict_detector",
+                  "ok": true,
+                  "content": {
+                    "date": "2026-01-02",
+                    "conflicts": 2
+                  },
+                  "metadata": {
+                    "durationMs": 9
+                  }
+                }
+              }
+            ]
+          },
+          "graphFingerprint": "1fca79c05075928113519694a214cc8c3fdb1b1d3d07ef070b4bcc764d2eb704"
+        }
+      },
+      {
+        "runId": "workflow_run_345c95f5-ac5a-401a-ad9c-ad124e3e904b",
+        "threadId": "thread_ae4c3edb-2e01-4c80-849a-c245a319457e",
+        "checkpoint": {
+          "id": "workflow_checkpoint_e9154318-bf2e-4e58-9e63-84b4a66c2ed7",
+          "phase": "after_superstep",
+          "superstep": 0,
+          "createdAt": "2026-12-21T14:04:55.691Z",
+          "completedNodeIds": [
+            "input"
+          ],
+          "scheduledNodeIds": [
+            "input"
+          ],
+          "matchedEdgeIds": [
+            "input-detect"
+          ],
+          "nextNodeIds": [
+            "detect"
+          ],
+          "state": {
+            "input": {
+              "input": "night-watch conflict-detector"
+            },
+            "nodes": {
+              "input": {
+                "input": "night-watch conflict-detector"
+              }
+            },
+            "steps": [
+              {
+                "nodeId": "input",
+                "kind": "input",
+                "status": "succeeded",
+                "superstep": 0,
+                "startedAt": "2026-12-21T14:04:55.688Z",
+                "endedAt": "2026-12-21T14:04:55.690Z",
+                "input": {
+                  "input": "night-watch conflict-detector"
+                },
+                "output": {
+                  "input": "night-watch conflict-detector"
+                }
+              }
+            ]
+          },
+          "graphFingerprint": "1fca79c05075928113519694a214cc8c3fdb1b1d3d07ef070b4bcc764d2eb704"
+        }
+      }
+    ],
+    "before": null
+  }
+}
