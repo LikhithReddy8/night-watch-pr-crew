@@ -1,0 +1,87 @@
+{
+  "request": "GET /studio/v1/entries/collector/graph",
+  "status": 200,
+  "response": {
+    "protocol": "studio-graph/1",
+    "entryId": "collector",
+    "kind": "workflow",
+    "static": true,
+    "workflowId": "collector",
+    "name": "Collector",
+    "fingerprint": "sha256:9072ec3c25341e76404543b66dcd99dbb09acfe241033cd3e357baeed0c97c85",
+    "entryNodeIds": [
+      "input"
+    ],
+    "outputNodeId": "final",
+    "xray": {
+      "requested": 0,
+      "available": 0
+    },
+    "nodes": [
+      {
+        "id": "input",
+        "localId": "input",
+        "parentId": null,
+        "depth": 0,
+        "kind": "input",
+        "label": null,
+        "description": null,
+        "config": null,
+        "fingerprint": "sha256:030e978a9fcbd61215fa4da83638da7b7edbe2604564fd906ae189bb4a92f5d6",
+        "subgraph": null
+      },
+      {
+        "id": "collect",
+        "localId": "collect",
+        "parentId": null,
+        "depth": 0,
+        "kind": "tool",
+        "label": null,
+        "description": null,
+        "config": {
+          "tool": "run_collector",
+          "arguments": {}
+        },
+        "fingerprint": "sha256:bba505bd37a75dfedfed38e0b7258decfdd885475555a4e6db74fce3506a534f",
+        "subgraph": null
+      },
+      {
+        "id": "final",
+        "localId": "final",
+        "parentId": null,
+        "depth": 0,
+        "kind": "output",
+        "label": null,
+        "description": null,
+        "config": null,
+        "fingerprint": "sha256:a17edd32c777f85eba0175afb7d4f8a2788a90ad14ea78f6594cd879f17b8511",
+        "subgraph": null
+      }
+    ],
+    "edges": [
+      {
+        "id": "input-collect",
+        "localId": "input-collect",
+        "parentId": null,
+        "source": "input",
+        "target": "collect",
+        "kind": null,
+        "label": null,
+        "condition": null,
+        "config": null
+      },
+      {
+        "id": "collect-final",
+        "localId": "collect-final",
+        "parentId": null,
+        "source": "collect",
+        "target": "final",
+        "kind": null,
+        "label": null,
+        "condition": null,
+        "config": null
+      }
+    ],
+    "issues": []
+  }
+}

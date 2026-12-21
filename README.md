@@ -61,6 +61,30 @@ run the same command again: it resumes from the last checkpoint and does not re-
 
 The rest of the crew is planned.
 
+## Watch it in Omega Studio
+
+Omega Studio (`omega dev`, from `@future-agi/omega`, Node 22.18+) lists each crew member as a workflow and shows its
+graph, runs, checkpoints and history. `omega.studio.json` names the entries (Collector, Conflict Detector, Reviewers)
+and `src/studio.ts` defines them; each runs the real stage. Judge and Reporter get an entry when they land.
+
+```bash
+npm install
+# Start Studio. The demo config points the stages at the fake `gh` used by the tests, so no login or network is needed.
+NIGHT_WATCH_CONFIG=docs/evidence/demo.config.json NIGHT_WATCH_DATE=2026-01-02 npx omega dev --project . --no-open --port 4318
+# In another terminal: open the link with the key, or call the API.
+echo "http://127.0.0.1:4318/#t=$(cat .omega/studio.key)"
+KEY=$(cat .omega/studio.key)
+curl -s -H "Authorization: Bearer $KEY" http://127.0.0.1:4318/studio/v1/entries
+curl -s -H "Authorization: Bearer $KEY" http://127.0.0.1:4318/studio/v1/entries/collector/graph
+# Run every stage once and save what Studio answers under docs/evidence/studio/
+node scripts/studio-evidence.mjs http://127.0.0.1:4318
+```
+
+For the real target, leave `NIGHT_WATCH_CONFIG` unset (it defaults to `night-watch.config.json`, so `gh` must be logged
+in). `NIGHT_WATCH_DATE` names the night; the same date resumes that night. Saved responses are in
+[docs/evidence/studio/](docs/evidence/studio/): `entries.json`, one `graph-<id>.json`, `run-<id>.json`,
+`checkpoints-<id>.json`, `history-<id>.json` and `runs.json`.
+
 ## License
 
 Apache-2.0

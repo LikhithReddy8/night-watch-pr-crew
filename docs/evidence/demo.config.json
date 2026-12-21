@@ -1,0 +1,7 @@
+{
+  "target": "example/repo",
+  "maxPrs": 100,
+  "stateDir": ".omega/studio-demo",
+  "runsDir": ".omega/studio-demo/runs",
+  "ghBin": "./test/fixtures/fake-gh.mjs"
+}

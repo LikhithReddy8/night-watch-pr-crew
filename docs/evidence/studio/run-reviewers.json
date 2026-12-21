@@ -1,0 +1,634 @@
+{
+  "request": "POST /studio/v1/runs {\"entry\":\"reviewers\",\"onCompletion\":\"keep\"}",
+  "status": 200,
+  "response": {
+    "id": "workflow_run_a205ab36-f5ab-4ba6-b54f-49420634ed70",
+    "workflowId": "reviewers",
+    "traceId": "trace_ee5707b6-df69-4eee-93c5-f586d9009bf5",
+    "status": "succeeded",
+    "createdAt": "2026-12-21T14:04:55.728Z",
+    "updatedAt": "2026-12-21T14:04:55.740Z",
+    "startedAt": "2026-12-21T14:04:55.728Z",
+    "endedAt": "2026-12-21T14:04:55.739Z",
+    "output": {
+      "id": "tool_call_f16610fd-1ab0-4645-996e-e182e809356c",
+      "name": "run_reviewers",
+      "ok": true,
+      "content": {
+        "date": "2026-01-02",
+        "status": "skipped",
+        "reviews": 0,
+        "spentUsd": 0,
+        "maxSpendUsd": 2
+      },
+      "metadata": {
+        "durationMs": 1
+      }
+    },
+    "supersteps": 3,
+    "steps": [
+      {
+        "nodeId": "input",
+        "kind": "input",
+        "status": "succeeded",
+        "superstep": 0,
+        "startedAt": "2026-12-21T14:04:55.730Z",
+        "endedAt": "2026-12-21T14:04:55.731Z",
+        "input": {
+          "input": "night-watch reviewers"
+        },
+        "output": {
+          "input": "night-watch reviewers"
+        }
+      },
+      {
+        "nodeId": "review",
+        "kind": "tool",
+        "status": "succeeded",
+        "superstep": 1,
+        "startedAt": "2026-12-21T14:04:55.732Z",
+        "endedAt": "2026-12-21T14:04:55.735Z",
+        "input": {
+          "input": "night-watch reviewers"
+        },
+        "output": {
+          "id": "tool_call_f16610fd-1ab0-4645-996e-e182e809356c",
+          "name": "run_reviewers",
+          "ok": true,
+          "content": {
+            "date": "2026-01-02",
+            "status": "skipped",
+            "reviews": 0,
+            "spentUsd": 0,
+            "maxSpendUsd": 2
+          },
+          "metadata": {
+            "durationMs": 1
+          }
+        },
+        "toolResult": {
+          "id": "tool_call_f16610fd-1ab0-4645-996e-e182e809356c",
+          "name": "run_reviewers",
+          "ok": true,
+          "content": {
+            "date": "2026-01-02",
+            "status": "skipped",
+            "reviews": 0,
+            "spentUsd": 0,
+            "maxSpendUsd": 2
+          },
+          "metadata": {
+            "durationMs": 1
+          }
+        }
+      },
+      {
+        "nodeId": "final",
+        "kind": "output",
+        "status": "succeeded",
+        "superstep": 2,
+        "startedAt": "2026-12-21T14:04:55.736Z",
+        "endedAt": "2026-12-21T14:04:55.737Z",
+        "input": {
+          "id": "tool_call_f16610fd-1ab0-4645-996e-e182e809356c",
+          "name": "run_reviewers",
+          "ok": true,
+          "content": {
+            "date": "2026-01-02",
+            "status": "skipped",
+            "reviews": 0,
+            "spentUsd": 0,
+            "maxSpendUsd": 2
+          },
+          "metadata": {
+            "durationMs": 1
+          }
+        },
+        "output": {
+          "id": "tool_call_f16610fd-1ab0-4645-996e-e182e809356c",
+          "name": "run_reviewers",
+          "ok": true,
+          "content": {
+            "date": "2026-01-02",
+            "status": "skipped",
+            "reviews": 0,
+            "spentUsd": 0,
+            "maxSpendUsd": 2
+          },
+          "metadata": {
+            "durationMs": 1
+          }
+        }
+      }
+    ],
+    "checkpoints": [
+      {
+        "id": "workflow_checkpoint_c1f271e1-6d6b-4827-b907-6259345f8f0a",
+        "phase": "after_superstep",
+        "superstep": 0,
+        "createdAt": "2026-12-21T14:04:55.731Z",
+        "completedNodeIds": [
+          "input"
+        ],
+        "scheduledNodeIds": [
+          "input"
+        ],
+        "matchedEdgeIds": [
+          "input-review"
+        ],
+        "nextNodeIds": [
+          "review"
+        ],
+        "state": {
+          "input": {
+            "input": "night-watch reviewers"
+          },
+          "nodes": {
+            "input": {
+              "input": "night-watch reviewers"
+            }
+          },
+          "steps": [
+            {
+              "nodeId": "input",
+              "kind": "input",
+              "status": "succeeded",
+              "superstep": 0,
+              "startedAt": "2026-12-21T14:04:55.730Z",
+              "endedAt": "2026-12-21T14:04:55.731Z",
+              "input": {
+                "input": "night-watch reviewers"
+              },
+              "output": {
+                "input": "night-watch reviewers"
+              }
+            }
+          ]
+        },
+        "graphFingerprint": "a64aea123abf4d2e227cafd5d1c725e9a8e5faa938626a43e2936ea0fefce387"
+      },
+      {
+        "id": "workflow_checkpoint_a83bbe47-7f1a-47dc-a430-90c579948b98",
+        "phase": "after_superstep",
+        "superstep": 1,
+        "createdAt": "2026-12-21T14:04:55.736Z",
+        "completedNodeIds": [
+          "input",
+          "review"
+        ],
+        "scheduledNodeIds": [
+          "input",
+          "review"
+        ],
+        "matchedEdgeIds": [
+          "input-review",
+          "review-final"
+        ],
+        "nextNodeIds": [
+          "final"
+        ],
+        "state": {
+          "input": {
+            "input": "night-watch reviewers"
+          },
+          "nodes": {
+            "input": {
+              "input": "night-watch reviewers"
+            },
+            "review": {
+              "id": "tool_call_f16610fd-1ab0-4645-996e-e182e809356c",
+              "name": "run_reviewers",
+              "ok": true,
+              "content": {
+                "date": "2026-01-02",
+                "status": "skipped",
+                "reviews": 0,
+                "spentUsd": 0,
+                "maxSpendUsd": 2
+              },
+              "metadata": {
+                "durationMs": 1
+              }
+            }
+          },
+          "steps": [
+            {
+              "nodeId": "input",
+              "kind": "input",
+              "status": "succeeded",
+              "superstep": 0,
+              "startedAt": "2026-12-21T14:04:55.730Z",
+              "endedAt": "2026-12-21T14:04:55.731Z",
+              "input": {
+                "input": "night-watch reviewers"
+              },
+              "output": {
+                "input": "night-watch reviewers"
+              }
+            },
+            {
+              "nodeId": "review",
+              "kind": "tool",
+              "status": "succeeded",
+              "superstep": 1,
+              "startedAt": "2026-12-21T14:04:55.732Z",
+              "endedAt": "2026-12-21T14:04:55.735Z",
+              "input": {
+                "input": "night-watch reviewers"
+              },
+              "output": {
+                "id": "tool_call_f16610fd-1ab0-4645-996e-e182e809356c",
+                "name": "run_reviewers",
+                "ok": true,
+                "content": {
+                  "date": "2026-01-02",
+                  "status": "skipped",
+                  "reviews": 0,
+                  "spentUsd": 0,
+                  "maxSpendUsd": 2
+                },
+                "metadata": {
+                  "durationMs": 1
+                }
+              },
+              "toolResult": {
+                "id": "tool_call_f16610fd-1ab0-4645-996e-e182e809356c",
+                "name": "run_reviewers",
+                "ok": true,
+                "content": {
+                  "date": "2026-01-02",
+                  "status": "skipped",
+                  "reviews": 0,
+                  "spentUsd": 0,
+                  "maxSpendUsd": 2
+                },
+                "metadata": {
+                  "durationMs": 1
+                }
+              }
+            }
+          ]
+        },
+        "graphFingerprint": "a64aea123abf4d2e227cafd5d1c725e9a8e5faa938626a43e2936ea0fefce387"
+      },
+      {
+        "id": "workflow_checkpoint_e5770454-5d12-46f4-8d9d-702b8b4f2a2b",
+        "phase": "after_superstep",
+        "superstep": 2,
+        "createdAt": "2026-12-21T14:04:55.738Z",
+        "completedNodeIds": [
+          "input",
+          "review",
+          "final"
+        ],
+        "scheduledNodeIds": [
+          "input",
+          "review",
+          "final"
+        ],
+        "matchedEdgeIds": [
+          "input-review",
+          "review-final"
+        ],
+        "nextNodeIds": [],
+        "state": {
+          "input": {
+            "input": "night-watch reviewers"
+          },
+          "nodes": {
+            "input": {
+              "input": "night-watch reviewers"
+            },
+            "review": {
+              "id": "tool_call_f16610fd-1ab0-4645-996e-e182e809356c",
+              "name": "run_reviewers",
+              "ok": true,
+              "content": {
+                "date": "2026-01-02",
+                "status": "skipped",
+                "reviews": 0,
+                "spentUsd": 0,
+                "maxSpendUsd": 2
+              },
+              "metadata": {
+                "durationMs": 1
+              }
+            },
+            "final": {
+              "id": "tool_call_f16610fd-1ab0-4645-996e-e182e809356c",
+              "name": "run_reviewers",
+              "ok": true,
+              "content": {
+                "date": "2026-01-02",
+                "status": "skipped",
+                "reviews": 0,
+                "spentUsd": 0,
+                "maxSpendUsd": 2
+              },
+              "metadata": {
+                "durationMs": 1
+              }
+            }
+          },
+          "steps": [
+            {
+              "nodeId": "input",
+              "kind": "input",
+              "status": "succeeded",
+              "superstep": 0,
+              "startedAt": "2026-12-21T14:04:55.730Z",
+              "endedAt": "2026-12-21T14:04:55.731Z",
+              "input": {
+                "input": "night-watch reviewers"
+              },
+              "output": {
+                "input": "night-watch reviewers"
+              }
+            },
+            {
+              "nodeId": "review",
+              "kind": "tool",
+              "status": "succeeded",
+              "superstep": 1,
+              "startedAt": "2026-12-21T14:04:55.732Z",
+              "endedAt": "2026-12-21T14:04:55.735Z",
+              "input": {
+                "input": "night-watch reviewers"
+              },
+              "output": {
+                "id": "tool_call_f16610fd-1ab0-4645-996e-e182e809356c",
+                "name": "run_reviewers",
+                "ok": true,
+                "content": {
+                  "date": "2026-01-02",
+                  "status": "skipped",
+                  "reviews": 0,
+                  "spentUsd": 0,
+                  "maxSpendUsd": 2
+                },
+                "metadata": {
+                  "durationMs": 1
+                }
+              },
+              "toolResult": {
+                "id": "tool_call_f16610fd-1ab0-4645-996e-e182e809356c",
+                "name": "run_reviewers",
+                "ok": true,
+                "content": {
+                  "date": "2026-01-02",
+                  "status": "skipped",
+                  "reviews": 0,
+                  "spentUsd": 0,
+                  "maxSpendUsd": 2
+                },
+                "metadata": {
+                  "durationMs": 1
+                }
+              }
+            },
+            {
+              "nodeId": "final",
+              "kind": "output",
+              "status": "succeeded",
+              "superstep": 2,
+              "startedAt": "2026-12-21T14:04:55.736Z",
+              "endedAt": "2026-12-21T14:04:55.737Z",
+              "input": {
+                "id": "tool_call_f16610fd-1ab0-4645-996e-e182e809356c",
+                "name": "run_reviewers",
+                "ok": true,
+                "content": {
+                  "date": "2026-01-02",
+                  "status": "skipped",
+                  "reviews": 0,
+                  "spentUsd": 0,
+                  "maxSpendUsd": 2
+                },
+                "metadata": {
+                  "durationMs": 1
+                }
+              },
+              "output": {
+                "id": "tool_call_f16610fd-1ab0-4645-996e-e182e809356c",
+                "name": "run_reviewers",
+                "ok": true,
+                "content": {
+                  "date": "2026-01-02",
+                  "status": "skipped",
+                  "reviews": 0,
+                  "spentUsd": 0,
+                  "maxSpendUsd": 2
+                },
+                "metadata": {
+                  "durationMs": 1
+                }
+              }
+            }
+          ]
+        },
+        "graphFingerprint": "a64aea123abf4d2e227cafd5d1c725e9a8e5faa938626a43e2936ea0fefce387"
+      },
+      {
+        "id": "workflow_checkpoint_c0e3cfa7-b9fb-45f5-bcb6-673bf1d5da6e",
+        "phase": "finished",
+        "superstep": 2,
+        "createdAt": "2026-12-21T14:04:55.739Z",
+        "completedNodeIds": [
+          "input",
+          "review",
+          "final"
+        ],
+        "scheduledNodeIds": [
+          "input",
+          "review",
+          "final"
+        ],
+        "matchedEdgeIds": [
+          "input-review",
+          "review-final"
+        ],
+        "nextNodeIds": [],
+        "state": {
+          "input": {
+            "input": "night-watch reviewers"
+          },
+          "nodes": {
+            "input": {
+              "input": "night-watch reviewers"
+            },
+            "review": {
+              "id": "tool_call_f16610fd-1ab0-4645-996e-e182e809356c",
+              "name": "run_reviewers",
+              "ok": true,
+              "content": {
+                "date": "2026-01-02",
+                "status": "skipped",
+                "reviews": 0,
+                "spentUsd": 0,
+                "maxSpendUsd": 2
+              },
+              "metadata": {
+                "durationMs": 1
+              }
+            },
+            "final": {
+              "id": "tool_call_f16610fd-1ab0-4645-996e-e182e809356c",
+              "name": "run_reviewers",
+              "ok": true,
+              "content": {
+                "date": "2026-01-02",
+                "status": "skipped",
+                "reviews": 0,
+                "spentUsd": 0,
+                "maxSpendUsd": 2
+              },
+              "metadata": {
+                "durationMs": 1
+              }
+            }
+          },
+          "steps": [
+            {
+              "nodeId": "input",
+              "kind": "input",
+              "status": "succeeded",
+              "superstep": 0,
+              "startedAt": "2026-12-21T14:04:55.730Z",
+              "endedAt": "2026-12-21T14:04:55.731Z",
+              "input": {
+                "input": "night-watch reviewers"
+              },
+              "output": {
+                "input": "night-watch reviewers"
+              }
+            },
+            {
+              "nodeId": "review",
+              "kind": "tool",
+              "status": "succeeded",
+              "superstep": 1,
+              "startedAt": "2026-12-21T14:04:55.732Z",
+              "endedAt": "2026-12-21T14:04:55.735Z",
+              "input": {
+                "input": "night-watch reviewers"
+              },
+              "output": {
+                "id": "tool_call_f16610fd-1ab0-4645-996e-e182e809356c",
+                "name": "run_reviewers",
+                "ok": true,
+                "content": {
+                  "date": "2026-01-02",
+                  "status": "skipped",
+                  "reviews": 0,
+                  "spentUsd": 0,
+                  "maxSpendUsd": 2
+                },
+                "metadata": {
+                  "durationMs": 1
+                }
+              },
+              "toolResult": {
+                "id": "tool_call_f16610fd-1ab0-4645-996e-e182e809356c",
+                "name": "run_reviewers",
+                "ok": true,
+                "content": {
+                  "date": "2026-01-02",
+                  "status": "skipped",
+                  "reviews": 0,
+                  "spentUsd": 0,
+                  "maxSpendUsd": 2
+                },
+                "metadata": {
+                  "durationMs": 1
+                }
+              }
+            },
+            {
+              "nodeId": "final",
+              "kind": "output",
+              "status": "succeeded",
+              "superstep": 2,
+              "startedAt": "2026-12-21T14:04:55.736Z",
+              "endedAt": "2026-12-21T14:04:55.737Z",
+              "input": {
+                "id": "tool_call_f16610fd-1ab0-4645-996e-e182e809356c",
+                "name": "run_reviewers",
+                "ok": true,
+                "content": {
+                  "date": "2026-01-02",
+                  "status": "skipped",
+                  "reviews": 0,
+                  "spentUsd": 0,
+                  "maxSpendUsd": 2
+                },
+                "metadata": {
+                  "durationMs": 1
+                }
+              },
+              "output": {
+                "id": "tool_call_f16610fd-1ab0-4645-996e-e182e809356c",
+                "name": "run_reviewers",
+                "ok": true,
+                "content": {
+                  "date": "2026-01-02",
+                  "status": "skipped",
+                  "reviews": 0,
+                  "spentUsd": 0,
+                  "maxSpendUsd": 2
+                },
+                "metadata": {
+                  "durationMs": 1
+                }
+              }
+            }
+          ]
+        },
+        "graphFingerprint": "a64aea123abf4d2e227cafd5d1c725e9a8e5faa938626a43e2936ea0fefce387"
+      }
+    ],
+    "lastCheckpointId": "workflow_checkpoint_c0e3cfa7-b9fb-45f5-bcb6-673bf1d5da6e",
+    "threadId": "thread_577ec4fe-facf-42ce-9152-609a84d5977e",
+    "entryId": "reviewers",
+    "policy": {
+      "multitaskStrategy": null,
+      "onDisconnect": "continue",
+      "afterSeconds": null,
+      "durability": "sync",
+      "startAfter": null,
+      "rerunOf": null
+    },
+    "startedBy": {
+      "kind": "api"
+    },
+    "files": [],
+    "recordStatus": "done",
+    "runRecord": {
+      "schema": "omega.run-record/v1",
+      "runId": "workflow_run_a205ab36-f5ab-4ba6-b54f-49420634ed70",
+      "kind": "chat-turn",
+      "source": "api",
+      "title": "night-watch reviewers",
+      "agent": {
+        "id": "reviewers",
+        "name": "reviewers"
+      },
+      "threadId": "thread_577ec4fe-facf-42ce-9152-609a84d5977e",
+      "turnIndex": 1,
+      "status": "done",
+      "times": {
+        "createdAt": "2026-12-21T14:04:55.728Z",
+        "startedAt": "2026-12-21T14:04:55.728Z",
+        "endedAt": "2026-12-21T14:04:55.739Z",
+        "durationMs": 11
+      },
+      "steps": {
+        "total": 1,
+        "finished": 1,
+        "failed": 0,
+        "running": 0,
+        "waitingApproval": 0,
+        "timedOut": 0
+      }
+    }
+  }
+}

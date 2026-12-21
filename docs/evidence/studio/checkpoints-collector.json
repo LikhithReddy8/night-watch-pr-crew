@@ -1,0 +1,459 @@
+{
+  "request": "GET /studio/v1/runs/workflow_run_ab9d9c2e-3158-4bae-ba58-37a024d4dd6f/checkpoints",
+  "status": 200,
+  "response": {
+    "order": "newest_first",
+    "items": [
+      {
+        "runId": "workflow_run_ab9d9c2e-3158-4bae-ba58-37a024d4dd6f",
+        "threadId": "thread_bc057953-7151-4f7e-8b04-009b4c6b4c37",
+        "checkpoint": {
+          "id": "workflow_checkpoint_a24913fb-36a1-4d1a-b667-49cf94679f1b",
+          "phase": "finished",
+          "superstep": 2,
+          "createdAt": "2026-12-21T14:04:53.312Z",
+          "completedNodeIds": [
+            "input",
+            "collect",
+            "final"
+          ],
+          "scheduledNodeIds": [
+            "input",
+            "collect",
+            "final"
+          ],
+          "matchedEdgeIds": [
+            "input-collect",
+            "collect-final"
+          ],
+          "nextNodeIds": [],
+          "state": {
+            "input": {
+              "input": "night-watch collector"
+            },
+            "nodes": {
+              "input": {
+                "input": "night-watch collector"
+              },
+              "collect": {
+                "id": "tool_call_3dca3cc7-0a57-4587-9e7a-00f09672b222",
+                "name": "run_collector",
+                "ok": true,
+                "content": {
+                  "date": "2026-01-02",
+                  "target": "example/repo",
+                  "prs": 3
+                },
+                "metadata": {
+                  "durationMs": 286
+                }
+              },
+              "final": {
+                "id": "tool_call_3dca3cc7-0a57-4587-9e7a-00f09672b222",
+                "name": "run_collector",
+                "ok": true,
+                "content": {
+                  "date": "2026-01-02",
+                  "target": "example/repo",
+                  "prs": 3
+                },
+                "metadata": {
+                  "durationMs": 286
+                }
+              }
+            },
+            "steps": [
+              {
+                "nodeId": "input",
+                "kind": "input",
+                "status": "succeeded",
+                "superstep": 0,
+                "startedAt": "2026-12-21T14:04:53.009Z",
+                "endedAt": "2026-12-21T14:04:53.013Z",
+                "input": {
+                  "input": "night-watch collector"
+                },
+                "output": {
+                  "input": "night-watch collector"
+                }
+              },
+              {
+                "nodeId": "collect",
+                "kind": "tool",
+                "status": "succeeded",
+                "superstep": 1,
+                "startedAt": "2026-12-21T14:04:53.016Z",
+                "endedAt": "2026-12-21T14:04:53.309Z",
+                "input": {
+                  "input": "night-watch collector"
+                },
+                "output": {
+                  "id": "tool_call_3dca3cc7-0a57-4587-9e7a-00f09672b222",
+                  "name": "run_collector",
+                  "ok": true,
+                  "content": {
+                    "date": "2026-01-02",
+                    "target": "example/repo",
+                    "prs": 3
+                  },
+                  "metadata": {
+                    "durationMs": 286
+                  }
+                },
+                "toolResult": {
+                  "id": "tool_call_3dca3cc7-0a57-4587-9e7a-00f09672b222",
+                  "name": "run_collector",
+                  "ok": true,
+                  "content": {
+                    "date": "2026-01-02",
+                    "target": "example/repo",
+                    "prs": 3
+                  },
+                  "metadata": {
+                    "durationMs": 286
+                  }
+                }
+              },
+              {
+                "nodeId": "final",
+                "kind": "output",
+                "status": "succeeded",
+                "superstep": 2,
+                "startedAt": "2026-12-21T14:04:53.310Z",
+                "endedAt": "2026-12-21T14:04:53.311Z",
+                "input": {
+                  "id": "tool_call_3dca3cc7-0a57-4587-9e7a-00f09672b222",
+                  "name": "run_collector",
+                  "ok": true,
+                  "content": {
+                    "date": "2026-01-02",
+                    "target": "example/repo",
+                    "prs": 3
+                  },
+                  "metadata": {
+                    "durationMs": 286
+                  }
+                },
+                "output": {
+                  "id": "tool_call_3dca3cc7-0a57-4587-9e7a-00f09672b222",
+                  "name": "run_collector",
+                  "ok": true,
+                  "content": {
+                    "date": "2026-01-02",
+                    "target": "example/repo",
+                    "prs": 3
+                  },
+                  "metadata": {
+                    "durationMs": 286
+                  }
+                }
+              }
+            ]
+          },
+          "graphFingerprint": "ff35eccfd9d0dcad7b44d975c90cf89fa0c12af15d48011c01f1beba934ba392"
+        }
+      },
+      {
+        "runId": "workflow_run_ab9d9c2e-3158-4bae-ba58-37a024d4dd6f",
+        "threadId": "thread_bc057953-7151-4f7e-8b04-009b4c6b4c37",
+        "checkpoint": {
+          "id": "workflow_checkpoint_7ee51d3f-1f52-44e2-ba58-15ab287585bc",
+          "phase": "after_superstep",
+          "superstep": 2,
+          "createdAt": "2026-12-21T14:04:53.311Z",
+          "completedNodeIds": [
+            "input",
+            "collect",
+            "final"
+          ],
+          "scheduledNodeIds": [
+            "input",
+            "collect",
+            "final"
+          ],
+          "matchedEdgeIds": [
+            "input-collect",
+            "collect-final"
+          ],
+          "nextNodeIds": [],
+          "state": {
+            "input": {
+              "input": "night-watch collector"
+            },
+            "nodes": {
+              "input": {
+                "input": "night-watch collector"
+              },
+              "collect": {
+                "id": "tool_call_3dca3cc7-0a57-4587-9e7a-00f09672b222",
+                "name": "run_collector",
+                "ok": true,
+                "content": {
+                  "date": "2026-01-02",
+                  "target": "example/repo",
+                  "prs": 3
+                },
+                "metadata": {
+                  "durationMs": 286
+                }
+              },
+              "final": {
+                "id": "tool_call_3dca3cc7-0a57-4587-9e7a-00f09672b222",
+                "name": "run_collector",
+                "ok": true,
+                "content": {
+                  "date": "2026-01-02",
+                  "target": "example/repo",
+                  "prs": 3
+                },
+                "metadata": {
+                  "durationMs": 286
+                }
+              }
+            },
+            "steps": [
+              {
+                "nodeId": "input",
+                "kind": "input",
+                "status": "succeeded",
+                "superstep": 0,
+                "startedAt": "2026-12-21T14:04:53.009Z",
+                "endedAt": "2026-12-21T14:04:53.013Z",
+                "input": {
+                  "input": "night-watch collector"
+                },
+                "output": {
+                  "input": "night-watch collector"
+                }
+              },
+              {
+                "nodeId": "collect",
+                "kind": "tool",
+                "status": "succeeded",
+                "superstep": 1,
+                "startedAt": "2026-12-21T14:04:53.016Z",
+                "endedAt": "2026-12-21T14:04:53.309Z",
+                "input": {
+                  "input": "night-watch collector"
+                },
+                "output": {
+                  "id": "tool_call_3dca3cc7-0a57-4587-9e7a-00f09672b222",
+                  "name": "run_collector",
+                  "ok": true,
+                  "content": {
+                    "date": "2026-01-02",
+                    "target": "example/repo",
+                    "prs": 3
+                  },
+                  "metadata": {
+                    "durationMs": 286
+                  }
+                },
+                "toolResult": {
+                  "id": "tool_call_3dca3cc7-0a57-4587-9e7a-00f09672b222",
+                  "name": "run_collector",
+                  "ok": true,
+                  "content": {
+                    "date": "2026-01-02",
+                    "target": "example/repo",
+                    "prs": 3
+                  },
+                  "metadata": {
+                    "durationMs": 286
+                  }
+                }
+              },
+              {
+                "nodeId": "final",
+                "kind": "output",
+                "status": "succeeded",
+                "superstep": 2,
+                "startedAt": "2026-12-21T14:04:53.310Z",
+                "endedAt": "2026-12-21T14:04:53.311Z",
+                "input": {
+                  "id": "tool_call_3dca3cc7-0a57-4587-9e7a-00f09672b222",
+                  "name": "run_collector",
+                  "ok": true,
+                  "content": {
+                    "date": "2026-01-02",
+                    "target": "example/repo",
+                    "prs": 3
+                  },
+                  "metadata": {
+                    "durationMs": 286
+                  }
+                },
+                "output": {
+                  "id": "tool_call_3dca3cc7-0a57-4587-9e7a-00f09672b222",
+                  "name": "run_collector",
+                  "ok": true,
+                  "content": {
+                    "date": "2026-01-02",
+                    "target": "example/repo",
+                    "prs": 3
+                  },
+                  "metadata": {
+                    "durationMs": 286
+                  }
+                }
+              }
+            ]
+          },
+          "graphFingerprint": "ff35eccfd9d0dcad7b44d975c90cf89fa0c12af15d48011c01f1beba934ba392"
+        }
+      },
+      {
+        "runId": "workflow_run_ab9d9c2e-3158-4bae-ba58-37a024d4dd6f",
+        "threadId": "thread_bc057953-7151-4f7e-8b04-009b4c6b4c37",
+        "checkpoint": {
+          "id": "workflow_checkpoint_4bfe3982-c88a-4148-8667-d3c9deaccd4f",
+          "phase": "after_superstep",
+          "superstep": 1,
+          "createdAt": "2026-12-21T14:04:53.309Z",
+          "completedNodeIds": [
+            "input",
+            "collect"
+          ],
+          "scheduledNodeIds": [
+            "input",
+            "collect"
+          ],
+          "matchedEdgeIds": [
+            "input-collect",
+            "collect-final"
+          ],
+          "nextNodeIds": [
+            "final"
+          ],
+          "state": {
+            "input": {
+              "input": "night-watch collector"
+            },
+            "nodes": {
+              "input": {
+                "input": "night-watch collector"
+              },
+              "collect": {
+                "id": "tool_call_3dca3cc7-0a57-4587-9e7a-00f09672b222",
+                "name": "run_collector",
+                "ok": true,
+                "content": {
+                  "date": "2026-01-02",
+                  "target": "example/repo",
+                  "prs": 3
+                },
+                "metadata": {
+                  "durationMs": 286
+                }
+              }
+            },
+            "steps": [
+              {
+                "nodeId": "input",
+                "kind": "input",
+                "status": "succeeded",
+                "superstep": 0,
+                "startedAt": "2026-12-21T14:04:53.009Z",
+                "endedAt": "2026-12-21T14:04:53.013Z",
+                "input": {
+                  "input": "night-watch collector"
+                },
+                "output": {
+                  "input": "night-watch collector"
+                }
+              },
+              {
+                "nodeId": "collect",
+                "kind": "tool",
+                "status": "succeeded",
+                "superstep": 1,
+                "startedAt": "2026-12-21T14:04:53.016Z",
+                "endedAt": "2026-12-21T14:04:53.309Z",
+                "input": {
+                  "input": "night-watch collector"
+                },
+                "output": {
+                  "id": "tool_call_3dca3cc7-0a57-4587-9e7a-00f09672b222",
+                  "name": "run_collector",
+                  "ok": true,
+                  "content": {
+                    "date": "2026-01-02",
+                    "target": "example/repo",
+                    "prs": 3
+                  },
+                  "metadata": {
+                    "durationMs": 286
+                  }
+                },
+                "toolResult": {
+                  "id": "tool_call_3dca3cc7-0a57-4587-9e7a-00f09672b222",
+                  "name": "run_collector",
+                  "ok": true,
+                  "content": {
+                    "date": "2026-01-02",
+                    "target": "example/repo",
+                    "prs": 3
+                  },
+                  "metadata": {
+                    "durationMs": 286
+                  }
+                }
+              }
+            ]
+          },
+          "graphFingerprint": "ff35eccfd9d0dcad7b44d975c90cf89fa0c12af15d48011c01f1beba934ba392"
+        }
+      },
+      {
+        "runId": "workflow_run_ab9d9c2e-3158-4bae-ba58-37a024d4dd6f",
+        "threadId": "thread_bc057953-7151-4f7e-8b04-009b4c6b4c37",
+        "checkpoint": {
+          "id": "workflow_checkpoint_f885bec5-b9a3-4418-bb21-398753f0e9a3",
+          "phase": "after_superstep",
+          "superstep": 0,
+          "createdAt": "2026-12-21T14:04:53.015Z",
+          "completedNodeIds": [
+            "input"
+          ],
+          "scheduledNodeIds": [
+            "input"
+          ],
+          "matchedEdgeIds": [
+            "input-collect"
+          ],
+          "nextNodeIds": [
+            "collect"
+          ],
+          "state": {
+            "input": {
+              "input": "night-watch collector"
+            },
+            "nodes": {
+              "input": {
+                "input": "night-watch collector"
+              }
+            },
+            "steps": [
+              {
+                "nodeId": "input",
+                "kind": "input",
+                "status": "succeeded",
+                "superstep": 0,
+                "startedAt": "2026-12-21T14:04:53.009Z",
+                "endedAt": "2026-12-21T14:04:53.013Z",
+                "input": {
+                  "input": "night-watch collector"
+                },
+                "output": {
+                  "input": "night-watch collector"
+                }
+              }
+            ]
+          },
+          "graphFingerprint": "ff35eccfd9d0dcad7b44d975c90cf89fa0c12af15d48011c01f1beba934ba392"
+        }
+      }
+    ],
+    "before": null
+  }
+}

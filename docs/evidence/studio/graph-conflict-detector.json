@@ -1,0 +1,87 @@
+{
+  "request": "GET /studio/v1/entries/conflict-detector/graph",
+  "status": 200,
+  "response": {
+    "protocol": "studio-graph/1",
+    "entryId": "conflict-detector",
+    "kind": "workflow",
+    "static": true,
+    "workflowId": "conflict-detector",
+    "name": "Conflict Detector",
+    "fingerprint": "sha256:b9a811d14919855db8a4d67f3e3052276b0549a7870c783a8acc7a0488480bc7",
+    "entryNodeIds": [
+      "input"
+    ],
+    "outputNodeId": "final",
+    "xray": {
+      "requested": 0,
+      "available": 0
+    },
+    "nodes": [
+      {
+        "id": "input",
+        "localId": "input",
+        "parentId": null,
+        "depth": 0,
+        "kind": "input",
+        "label": null,
+        "description": null,
+        "config": null,
+        "fingerprint": "sha256:030e978a9fcbd61215fa4da83638da7b7edbe2604564fd906ae189bb4a92f5d6",
+        "subgraph": null
+      },
+      {
+        "id": "detect",
+        "localId": "detect",
+        "parentId": null,
+        "depth": 0,
+        "kind": "tool",
+        "label": null,
+        "description": null,
+        "config": {
+          "tool": "run_conflict_detector",
+          "arguments": {}
+        },
+        "fingerprint": "sha256:82d35ced411741a295b0f96b4a8e0ea082456166e2e13de451be472ad32e656d",
+        "subgraph": null
+      },
+      {
+        "id": "final",
+        "localId": "final",
+        "parentId": null,
+        "depth": 0,
+        "kind": "output",
+        "label": null,
+        "description": null,
+        "config": null,
+        "fingerprint": "sha256:a17edd32c777f85eba0175afb7d4f8a2788a90ad14ea78f6594cd879f17b8511",
+        "subgraph": null
+      }
+    ],
+    "edges": [
+      {
+        "id": "input-detect",
+        "localId": "input-detect",
+        "parentId": null,
+        "source": "input",
+        "target": "detect",
+        "kind": null,
+        "label": null,
+        "condition": null,
+        "config": null
+      },
+      {
+        "id": "detect-final",
+        "localId": "detect-final",
+        "parentId": null,
+        "source": "detect",
+        "target": "final",
+        "kind": null,
+        "label": null,
+        "condition": null,
+        "config": null
+      }
+    ],
+    "issues": []
+  }
+}

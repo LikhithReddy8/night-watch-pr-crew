@@ -1,0 +1,8 @@
+{
+  "name": "Night Watch",
+  "entries": [
+    { "id": "collector", "kind": "workflow", "module": "./src/studio.ts", "export": "collector" },
+    { "id": "conflict-detector", "kind": "workflow", "module": "./src/studio.ts", "export": "conflictDetector" },
+    { "id": "reviewers", "kind": "workflow", "module": "./src/studio.ts", "export": "reviewers" }
+  ]
+}
