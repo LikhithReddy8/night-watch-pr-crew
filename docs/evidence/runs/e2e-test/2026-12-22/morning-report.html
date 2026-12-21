@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Night Watch morning report: 2026-12-22</title>
+<style>body{margin:0;background:#f6f7f9;color:#1b1f24;font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:60rem;margin:0 auto;padding:1.5rem 1rem 3rem}
+h1{font-size:1.4rem;margin:0 0 .25rem}
+h2{font-size:1.05rem;margin:1.4rem 0 .4rem;padding-left:.6rem;border-left:.3rem solid #8a94a0}
+h2.blocking{border-color:#c62828}h2.needs-look{border-color:#b58900}h2.ok{border-color:#2e7d32}
+ul{margin:.2rem 0;padding-left:1.2rem}li{margin:.25rem 0}ul ul{font-size:.92rem;color:#3d4650}
+code{background:#e8ebef;border-radius:3px;padding:0 .25rem;font:13px ui-monospace,Menlo,monospace;overflow-wrap:anywhere}
+.summary{margin:.2rem 0 0}.muted{color:#5b6570}a{color:#0b57d0}</style>
+</head>
+<body>
+<main>
+<h1>Night Watch morning report: 2026-12-22</h1>
+<p class="summary">Target <code>pydantic/pydantic-ai</code>. 5 PRs: 0 blocking, 2 need a look, 3 ok. 12 findings backed by the diff, 0 dropped because their quote is not in it.</p>
+<h2 class="blocking">Blocking (0)</h2><p class="muted">None.</p>
+<h2 class="needs-look">Needs a look (2)</h2><ul><li><a href="https://github.com/pydantic/pydantic-ai/pull/19236" rel="noopener noreferrer">#19236</a> Tell the toolset a lowered capability&#39;s `DynamicToolset` builds its authority, so it refuses MCP sampling outside a run: 1 major finding backed by a quoted diff line: Authority is not applied to toolsets built for a per-step factory in every path<ul><li>major in pydantic_ai_slim/pydantic_ai/toolsets/_dynamic.py:62: Authority is not applied to toolsets built for a per-step factory in every path <code>if toolset is not None and (authority := self._lowest_owner_authority) is not None:</code></li><li>minor in pydantic_ai_slim/pydantic_ai/toolsets/_dynamic.py:71: Authority is written permanently onto a toolset the factory may share <code>toolset.apply(lambda leaf: leaf._note_lowered_owner(authority)) # pyright: ignore[reportPrivateUsage]</code></li><li>minor in tests/test_mcp.py:3860: No test for the lowest-authority-wins merge or a factory that returns None <code>dynamic._note_lowered_owner(&#39;none&#39;) # pyright: ignore[reportPrivateUsage]</code></li></ul></li><li><a href="https://github.com/pydantic/pydantic-ai/pull/19238" rel="noopener noreferrer">#19238</a> Build core system-voice text only from string literals or `OperatorText`: 2 major findings backed by a quoted diff line: MCP sampling system prompt is vouched as `OperatorText` unconditionally<ul><li>major in pydantic_ai_slim/pydantic_ai/_mcp.py:34: MCP sampling system prompt is vouched as `OperatorText` unconditionally <code>request_parts.append(system_voice(messages.OperatorText(system_prompt)))</code></li><li>major in tests/test_system_voice.py:58: Guard check lets `OperatorText(&lt;arbitrary str&gt;)` pass, so it doesn&#39;t enforce the stated invariant <code>return _called_name(content) == &#39;OperatorText&#39;</code></li><li>minor in pydantic_ai_slim/pydantic_ai/_system_voice.py:30: `system_voice` timestamp default and the call-site wrappers have no behavioral tests <code>return SystemPromptPart(content, timestamp=timestamp or now_utc(), scope=scope)</code></li><li>…and 2 more findings, see judge.json</li></ul></li></ul>
+<h2 class="ok">OK (3)</h2><ul><li><a href="https://github.com/pydantic/pydantic-ai/pull/19234" rel="noopener noreferrer">#19234</a> Wait for the cut-short Hatchet replay itself to finish, so it cannot take over the next test&#39;s run: only minor findings (2), none blocking</li><li><a href="https://github.com/pydantic/pydantic-ai/pull/19235" rel="noopener noreferrer">#19235</a> Don&#39;t ask a sub-agent&#39;s question again on a run whose history already holds it: both reviewers found nothing</li><li><a href="https://github.com/pydantic/pydantic-ai/pull/19240" rel="noopener noreferrer">#19240</a> Keep a per-step `DynamicCapability` factory attributed to its `WrapperCapability` on every step: only minor findings (2), none blocking</li></ul>
+<h2>Conflicts</h2><p class="muted">None found.</p>
+<h2>What went wrong</h2><p class="muted">Nothing the log or the Judge recorded.</p>
+<h2>Not checked</h2><ul><li>The Judge read only the reviewers&#39; findings, the saved diffs and the conflicts. Dependency advisories, benchmark numbers and SonarQube issues were not read.</li><li>A finding is backed when its quoted line is in the saved diff. No code was run and no test was run.</li></ul>
+<p class="muted">Evidence for every verdict is in judge.json next to the night&#39;s data.</p>
+</main>
+</body>
+</html>

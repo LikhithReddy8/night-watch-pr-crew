@@ -1,0 +1,11 @@
+{
+  "target": "pydantic/pydantic-ai",
+  "maxPrs": 5,
+  "stateDir": ".omega/e2e",
+  "runsDir": "runs/e2e-test",
+  "ghBin": "gh",
+  "reviewProvider": "claude-code",
+  "claudeModel": "sonnet",
+  "maxModelCallsPerNight": 10,
+  "emailEnvFile": "~/.trading-agent/.env"
+}

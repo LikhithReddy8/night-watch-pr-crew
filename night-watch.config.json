@@ -1,7 +1,11 @@
 {
   "target": "pydantic/pydantic-ai",
-  "maxPrs": 100,
+  "maxPrs": 40,
   "stateDir": ".omega/night-watch",
   "runsDir": "runs",
-  "ghBin": "gh"
+  "ghBin": "gh",
+  "reviewProvider": "claude-code",
+  "claudeModel": "sonnet",
+  "maxModelCallsPerNight": 120,
+  "emailEnvFile": "~/.trading-agent/.env"
 }
