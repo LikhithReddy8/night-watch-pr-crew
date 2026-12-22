@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<title>Night Watch · pydantic/pydantic-ai · 2026-12-22</title>
+</head>
+<body style="margin:0;padding:0;background-color:#f1f5f9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0f172a;-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f1f5f9" style="background-color:#f1f5f9;border-collapse:collapse;">
+    <tr>
+      <td align="center" style="padding:20px 10px;">
+        <!--[if mso]>
+        <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" align="center"><tr><td>
+        <![endif]-->
+        <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" bgcolor="#ffffff" style="width:100%;max-width:600px;background-color:#ffffff;border:1px solid #cbd5e1;border-collapse:collapse;">
+
+          <!-- 1) HEADER -->
+          <tr>
+            <td bgcolor="#0f172a" style="background-color:#0f172a;padding:20px 24px 18px 24px;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">
+                <tr>
+                  <td style="font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#94a3b8;padding-bottom:6px;">
+                    NIGHT WATCH · MORNING REPORT
+                  </td>
+                  <td align="right" style="font-size:11px;color:#94a3b8;padding-bottom:6px;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,'Liberation Mono','Courier New',monospace;">
+                    2026-12-22 · 00:00–05:02 UTC
+                  </td>
+                </tr>
+                <tr>
+                  <td colspan="2" style="font-size:20px;font-weight:700;color:#ffffff;line-height:1.25;padding-bottom:8px;">
+                    pydantic/pydantic-ai
+                  </td>
+                </tr>
+                <tr>
+                  <td colspan="2" style="font-size:13px;line-height:1.45;color:#e2e8f0;">
+                    <span style="display:inline-block;background-color:#15803d;color:#ffffff;font-size:11px;font-weight:700;padding:2px 7px;border-radius:3px;vertical-align:middle;">0 BLOCKING</span>
+                    &nbsp;5 PRs have major findings (start here), 8 are conflict-only, and 17 went unreviewed after the model cap hit in cycle 3.
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- 2) KPI TILE ROW -->
+          <tr>
+            <td style="padding:16px 24px 12px 24px;border-bottom:1px solid #e2e8f0;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">
+                <tr>
+                  <td width="20%" valign="top" style="padding:0 4px 0 0;">
+                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f8fafc" style="background-color:#f8fafc;border:1px solid #e2e8f0;border-collapse:collapse;">
+                      <tr>
+                        <td style="padding:10px 8px;">
+                          <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:#64748b;">PRs watched</div>
+                          <div style="font-size:20px;font-weight:700;color:#0f172a;line-height:1.2;padding-top:3px;">40</div>
+                          <div style="font-size:10px;color:#64748b;padding-top:2px;">10 ok · 30 look</div>
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                  <td width="20%" valign="top" style="padding:0 4px;">
+                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#fef2f2" style="background-color:#fef2f2;border:1px solid #fecaca;border-collapse:collapse;">
+                      <tr>
+                        <td style="padding:10px 8px;">
+                          <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:#b91c1c;">Major</div>
+                          <div style="font-size:20px;font-weight:700;color:#b91c1c;line-height:1.2;padding-top:3px;">8</div>
+                          <div style="font-size:10px;color:#991b1b;padding-top:2px;">across 5 PRs</div>
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                  <td width="20%" valign="top" style="padding:0 4px;">
+                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#fffbeb" style="background-color:#fffbeb;border:1px solid #fde68a;border-collapse:collapse;">
+                      <tr>
+                        <td style="padding:10px 8px;">
+                          <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:#b45309;">Conflicts</div>
+                          <div style="font-size:20px;font-weight:700;color:#b45309;line-height:1.2;padding-top:3px;">33</div>
+                          <div style="font-size:10px;color:#92400e;padding-top:2px;">4 PR clusters</div>
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                  <td width="20%" valign="top" style="padding:0 4px;">
+                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f8fafc" style="background-color:#f8fafc;border:1px solid #e2e8f0;border-collapse:collapse;">
+                      <tr>
+                        <td style="padding:10px 8px;">
+                          <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:#475569;">Coverage</div>
+                          <div style="font-size:20px;font-weight:700;color:#0f172a;line-height:1.2;padding-top:3px;">16/40</div>
+                          <div style="font-size:10px;color:#64748b;padding-top:2px;">40% both rev.</div>
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                  <td width="20%" valign="top" style="padding:0 0 0 4px;">
+                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#fffbeb" style="background-color:#fffbeb;border:1px solid #fde68a;border-collapse:collapse;">
+                      <tr>
+                        <td style="padding:10px 8px;">
+                          <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:#b45309;">Budget</div>
+                          <div style="font-size:20px;font-weight:700;color:#b45309;line-height:1.2;padding-top:3px;">120/120</div>
+                          <div style="font-size:10px;color:#92400e;padding-top:2px;">hit in cycle 3</div>
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+              </table>
+              <div style="font-size:11px;color:#64748b;padding-top:8px;">
+                Verdicts: <strong style="color:#15803d;">0 blocking</strong> · <strong style="color:#b45309;">30 needs-look</strong> (5 major, 8 conflict-only, 17 not reviewed) · <strong style="color:#15803d;">10 ok</strong>. Findings: <strong>52 kept</strong> (8 major, 44 minor), 0 dropped.
+              </div>
+            </td>
+          </tr>
+
+          <!-- 3) START HERE (MAX 5 PRS, MAJOR FINDINGS FIRST) -->
+          <tr>
+            <td style="padding:18px 24px 16px 24px;border-bottom:1px solid #e2e8f0;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">
+                <tr>
+                  <td style="font-size:14px;font-weight:700;color:#0f172a;padding-bottom:2px;">
+                    1. Start here — 5 PRs with major findings
+                  </td>
+                  <td align="right" style="font-size:11px;color:#b91c1c;font-weight:600;padding-bottom:2px;">
+                    Ordered by major count
+                  </td>
+                </tr>
+                <tr>
+                  <td colspan="2" style="font-size:12px;color:#475569;padding-bottom:10px;">
+                    Every finding below quotes a line verified in the saved diff.
+                  </td>
+                </tr>
+              </table>
+
+              <!-- Item 1: #19274 -->
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#fef2f2" style="background-color:#fef2f2;border-left:3px solid #dc2626;border-collapse:collapse;margin-bottom:8px;">
+                <tr>
+                  <td style="padding:10px 12px;">
+                    <div style="font-size:13px;line-height:1.4;color:#0f172a;">
+                      <span style="display:inline-block;background-color:#dc2626;color:#ffffff;font-size:10px;font-weight:700;padding:1px 5px;border-radius:3px;">1</span>
+                      &nbsp;<a href="https://github.com/pydantic/pydantic-ai/pull/19274" style="color:#0f172a;font-weight:700;text-decoration:underline;">#19274</a>
+                      Add <span style="font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,'Liberation Mono','Courier New',monospace;font-size:12px;">/login claude-agent</span> to Pax, signing in through Claude Code
+                      <span style="color:#b91c1c;font-size:11px;font-weight:700;">· 3 major, 5 minor (diff truncated)</span>
+                    </div>
+                    <div style="font-size:12px;color:#334155;padding-top:4px;line-height:1.4;">
+                      Sign-out can crash on a logout timeout, after the account is already removed
+                    </div>
+                    <div style="font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,'Liberation Mono','Courier New',monospace;font-size:11px;color:#7f1d1d;padding-top:3px;word-break:break-all;">
+                      src/pydantic_ai_pax/pydantic_ai_pax/models/accounts.py:196
+                    </div>
+                  </td>
+                </tr>
+              </table>
+
+              <!-- Item 2: #19326 -->
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#fef2f2" style="background-color:#fef2f2;border-left:3px solid #dc2626;border-collapse:collapse;margin-bottom:8px;">
+                <tr>
+                  <td style="padding:10px 12px;">
+                    <div style="font-size:13px;line-height:1.4;color:#0f172a;">
+                      <span style="display:inline-block;background-color:#dc2626;color:#ffffff;font-size:10px;font-weight:700;padding:1px 5px;border-radius:3px;">2</span>
+                      &nbsp;<a href="https://github.com/pydantic/pydantic-ai/pull/19326" style="color:#0f172a;font-weight:700;text-decoration:underline;">#19326</a>
+                      Make the Comparison Drift agent file what it confirmed before its budget runs out
+                      <span style="color:#b91c1c;font-size:11px;font-weight:700;">· 2 major, 4 minor</span>
+                    </div>
+                    <div style="font-size:12px;color:#334155;padding-top:4px;line-height:1.4;">
+                      Budget-notice instructions assume context holds the confirmed rows, which compaction can break
+                    </div>
+                    <div style="font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,'Liberation Mono','Courier New',monospace;font-size:11px;color:#7f1d1d;padding-top:3px;word-break:break-all;">
+                      .github/workflows/shared/prompts/pydantic-ai-comparison-drift.md:78
+                    </div>
+                  </td>
+                </tr>
+              </table>
+
+              <!-- Item 3: #19268 -->
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#fef2f2" style="background-color:#fef2f2;border-left:3px solid #dc2626;border-collapse:collapse;margin-bottom:8px;">
+                <tr>
+                  <td style="padding:10px 12px;">
+                    <div style="font-size:13px;line-height:1.4;color:#0f172a;">
+                      <span style="display:inline-block;background-color:#dc2626;color:#ffffff;font-size:10px;font-weight:700;padding:1px 5px;border-radius:3px;">3</span>
+                      &nbsp;<a href="https://github.com/pydantic/pydantic-ai/pull/19268" style="color:#0f172a;font-weight:700;text-decoration:underline;">#19268</a>
+                      Publish the <span style="font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,'Liberation Mono','Courier New',monospace;font-size:12px;">Shell</span> job handle atomically in <span style="font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,'Liberation Mono','Courier New',monospace;font-size:12px;">sh</span> &amp; PowerShell launchers
+                      <span style="color:#b91c1c;font-size:11px;font-weight:700;">· 1 major, 2 minor</span>
+                    </div>
+                    <div style="font-size:12px;color:#334155;padding-top:4px;line-height:1.4;">
+                      No test covers the new <span style="font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,'Liberation Mono','Courier New',monospace;font-size:11px;">unpublished</span> / exit 125 path in the sh launcher
+                    </div>
+                    <div style="font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,'Liberation Mono','Courier New',monospace;font-size:11px;color:#7f1d1d;padding-top:3px;word-break:break-all;">
+                      src/pydantic_ai_harness/pydantic_ai_harness/shell/_jobs.py:299
+                    </div>
+                  </td>
+                </tr>
+              </table>
+
+              <!-- Item 4: #19300 -->
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#fef2f2" style="background-color:#fef2f2;border-left:3px solid #dc2626;border-collapse:collapse;margin-bottom:8px;">
+                <tr>
+                  <td style="padding:10px 12px;">
+                    <div style="font-size:13px;line-height:1.4;color:#0f172a;">
+                      <span style="display:inline-block;background-color:#dc2626;color:#ffffff;font-size:10px;font-weight:700;padding:1px 5px;border-radius:3px;">4</span>
+                      &nbsp;<a href="https://github.com/pydantic/pydantic-ai/pull/19300" style="color:#0f172a;font-weight:700;text-decoration:underline;">#19300</a>
+                      Document how <span style="font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,'Liberation Mono','Courier New',monospace;font-size:12px;">MCPToolset</span> caches tool, resource and prompt lists
+                      <span style="color:#b91c1c;font-size:11px;font-weight:700;">· 1 major, 3 minor</span>
+                      <span style="color:#b45309;font-size:11px;font-weight:600;">· conflicts w/ <a href="https://github.com/pydantic/pydantic-ai/pull/19330" style="color:#b45309;text-decoration:underline;">#19330</a></span>
+                    </div>
+                    <div style="font-size:12px;color:#334155;padding-top:4px;line-height:1.4;">
+                      Docs say cached lists are dropped on <span style="font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,'Liberation Mono','Courier New',monospace;font-size:11px;">list_changed</span>, yet pre-built clients never install the handler while the docstring tells them to disable caching
+                    </div>
+                    <div style="font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,'Liberation Mono','Courier New',monospace;font-size:11px;color:#7f1d1d;padding-top:3px;word-break:break-all;">
+                      docs/mcp/client.md:31
+                    </div>
+                  </td>
+                </tr>
+              </table>
+
+              <!-- Item 5: #19320 -->
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#fef2f2" style="background-color:#fef2f2;border-left:3px solid #dc2626;border-collapse:collapse;">
+                <tr>
+                  <td style="padding:10px 12px;">
+                    <div style="font-size:13px;line-height:1.4;color:#0f172a;">
+                      <span style="display:inline-block;background-color:#dc2626;color:#ffffff;font-size:10px;font-weight:700;padding:1px 5px;border-radius:3px;">5</span>
+                      &nbsp;<a href="https://github.com/pydantic/pydantic-ai/pull/19320" style="color:#0f172a;font-weight:700;text-decoration:underline;">#19320</a>
+                      Withdraw a deferred capability's state keys when it's unloaded
+                      <span style="color:#b91c1c;font-size:11px;font-weight:700;">· 1 major, 1 minor</span>
+                    </div>
+                    <div style="font-size:12px;color:#334155;padding-top:4px;line-height:1.4;">
+                      No test for withdrawing keys a capability enqueued
+                    </div>
+                    <div style="font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,'Liberation Mono','Courier New',monospace;font-size:11px;color:#7f1d1d;padding-top:3px;word-break:break-all;">
+                      tests/test_capability_unload.py:3016
+                    </div>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- 4) CONFLICT CLUSTERS -->
+          <tr>
+            <td style="padding:18px 24px 16px 24px;border-bottom:1px solid #e2e8f0;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">
+                <tr>
+                  <td style="font-size:14px;font-weight:700;color:#0f172a;padding-bottom:2px;">
+                    2. Conflict clusters — review in order to avoid rework
+                  </td>
+                  <td align="right" style="font-size:11px;color:#b45309;font-weight:600;padding-bottom:2px;">
+                    33 same-function conflicts
+                  </td>
+                </tr>
+                <tr>
+                  <td colspan="2" style="font-size:12px;color:#475569;padding-bottom:10px;">
+                    Deduplicated by PR set. Smallest diff goes first so larger PRs rebase once.
+                  </td>
+                </tr>
+              </table>
+
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;border:1px solid #e2e8f0;font-size:12px;">
+                <tr bgcolor="#f8fafc" style="background-color:#f8fafc;">
+                  <th align="left" style="padding:7px 8px;border-bottom:1px solid #e2e8f0;color:#475569;font-size:11px;text-transform:uppercase;letter-spacing:0.03em;width:28%;">PRs (in order)</th>
+                  <th align="left" style="padding:7px 8px;border-bottom:1px solid #e2e8f0;color:#475569;font-size:11px;text-transform:uppercase;letter-spacing:0.03em;width:38%;">Shared functions</th>
+                  <th align="left" style="padding:7px 8px;border-bottom:1px solid #e2e8f0;color:#475569;font-size:11px;text-transform:uppercase;letter-spacing:0.03em;width:34%;">Review first &amp; why</th>
+                </tr>
+                <tr>
+                  <td valign="top" style="padding:8px;border-bottom:1px solid #e2e8f0;line-height:1.5;font-weight:600;">
+                    <a href="https://github.com/pydantic/pydantic-ai/pull/19357" style="color:#b45309;text-decoration:underline;">#19357</a> &rarr;
+                    <a href="https://github.com/pydantic/pydantic-ai/pull/19351" style="color:#0f172a;text-decoration:underline;">#19351</a> &rarr;
+                    <a href="https://github.com/pydantic/pydantic-ai/pull/19347" style="color:#0f172a;text-decoration:underline;">#19347</a>
+                  </td>
+                  <td valign="top" style="padding:8px;border-bottom:1px solid #e2e8f0;line-height:1.8;">
+                    <span style="display:inline-block;background-color:#fffbeb;border:1px solid #fde68a;color:#92400e;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,'Liberation Mono','Courier New',monospace;font-size:10px;padding:1px 5px;border-radius:3px;">_rebuild</span>
+                    <span style="display:inline-block;background-color:#fffbeb;border:1px solid #fde68a;color:#92400e;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,'Liberation Mono','Courier New',monospace;font-size:10px;padding:1px 5px;border-radius:3px;">_summarized</span>
+                    <span style="display:inline-block;background-color:#fffbeb;border:1px solid #fde68a;color:#92400e;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,'Liberation Mono','Courier New',monospace;font-size:10px;padding:1px 5px;border-radius:3px;">_iter_elements</span>
+                    <span style="display:inline-block;background-color:#fffbeb;border:1px solid #fde68a;color:#92400e;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,'Liberation Mono','Courier New',monospace;font-size:10px;padding:1px 5px;border-radius:3px;">render_history_as_data</span>
+                  </td>
+                  <td valign="top" style="padding:8px;border-bottom:1px solid #e2e8f0;color:#334155;line-height:1.4;">
+                    <a href="https://github.com/pydantic/pydantic-ai/pull/19357" style="color:#0f172a;font-weight:700;text-decoration:underline;">#19357</a> first (smallest: 63 changed lines vs 172 in <a href="https://github.com/pydantic/pydantic-ai/pull/19351" style="color:#334155;text-decoration:underline;">#19351</a>, 190 in <a href="https://github.com/pydantic/pydantic-ai/pull/19347" style="color:#334155;text-decoration:underline;">#19347</a>). All 3 unreviewed.
+                  </td>
+                </tr>
+                <tr>
+                  <td valign="top" style="padding:8px;border-bottom:1px solid #e2e8f0;line-height:1.5;font-weight:600;">
+                    <a href="https://github.com/pydantic/pydantic-ai/pull/19271" style="color:#b45309;text-decoration:underline;">#19271</a> &rarr;
+                    <a href="https://github.com/pydantic/pydantic-ai/pull/19273" style="color:#0f172a;text-decoration:underline;">#19273</a>
+                  </td>
+                  <td valign="top" style="padding:8px;border-bottom:1px solid #e2e8f0;line-height:1.8;">
+                    <span style="display:inline-block;background-color:#fffbeb;border:1px solid #fde68a;color:#92400e;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,'Liberation Mono','Courier New',monospace;font-size:10px;padding:1px 5px;border-radius:3px;">_instance_profile_defaults</span>
+                    <span style="display:inline-block;background-color:#fffbeb;border:1px solid #fde68a;color:#92400e;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,'Liberation Mono','Courier New',monospace;font-size:10px;padding:1px 5px;border-radius:3px;">_map_response_native_tool_call_part</span>
+                    <span style="display:inline-block;background-color:#fffbeb;border:1px solid #fde68a;color:#92400e;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,'Liberation Mono','Courier New',monospace;font-size:10px;padding:1px 5px;border-radius:3px;">except</span>
+                    <span style="display:inline-block;background-color:#fffbeb;border:1px solid #fde68a;color:#92400e;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,'Liberation Mono','Courier New',monospace;font-size:10px;padding:1px 5px;border-radius:3px;">OpenAIModelProfile</span>
+                    <span style="display:inline-block;background-color:#fffbeb;border:1px solid #fde68a;color:#92400e;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,'Liberation Mono','Courier New',monospace;font-size:10px;padding:1px 5px;border-radius:3px;">model_profile</span>
+                  </td>
+                  <td valign="top" style="padding:8px;border-bottom:1px solid #e2e8f0;color:#334155;line-height:1.4;">
+                    <a href="https://github.com/pydantic/pydantic-ai/pull/19271" style="color:#0f172a;font-weight:700;text-decoration:underline;">#19271</a> first (smaller: 2,233 changed lines vs 3,932 in <a href="https://github.com/pydantic/pydantic-ai/pull/19273" style="color:#334155;text-decoration:underline;">#19273</a>; <a href="https://github.com/pydantic/pydantic-ai/pull/19273" style="color:#334155;text-decoration:underline;">#19273</a> diff truncated, 4 minor).
+                  </td>
+                </tr>
+                <tr>
+                  <td valign="top" style="padding:8px;border-bottom:1px solid #e2e8f0;line-height:1.5;font-weight:600;">
+                    <a href="https://github.com/pydantic/pydantic-ai/pull/19300" style="color:#b45309;text-decoration:underline;">#19300</a> &rarr;
+                    <a href="https://github.com/pydantic/pydantic-ai/pull/19330" style="color:#0f172a;text-decoration:underline;">#19330</a>
+                  </td>
+                  <td valign="top" style="padding:8px;border-bottom:1px solid #e2e8f0;line-height:1.8;">
+                    <span style="display:inline-block;background-color:#fffbeb;border:1px solid #fde68a;color:#92400e;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,'Liberation Mono','Courier New',monospace;font-size:10px;padding:1px 5px;border-radius:3px;">MCPToolset</span>
+                  </td>
+                  <td valign="top" style="padding:8px;border-bottom:1px solid #e2e8f0;color:#334155;line-height:1.4;">
+                    <a href="https://github.com/pydantic/pydantic-ai/pull/19300" style="color:#0f172a;font-weight:700;text-decoration:underline;">#19300</a> first (smaller: 26 changed lines vs 104 in <a href="https://github.com/pydantic/pydantic-ai/pull/19330" style="color:#334155;text-decoration:underline;">#19330</a>; also has 1 major finding).
+                  </td>
+                </tr>
+                <tr>
+                  <td valign="top" style="padding:8px;line-height:1.5;font-weight:600;">
+                    <a href="https://github.com/pydantic/pydantic-ai/pull/19283" style="color:#0f172a;text-decoration:underline;">#19283</a> /
+                    <a href="https://github.com/pydantic/pydantic-ai/pull/19352" style="color:#0f172a;text-decoration:underline;">#19352</a>
+                  </td>
+                  <td valign="top" style="padding:8px;line-height:1.8;">
+                    <span style="display:inline-block;background-color:#fffbeb;border:1px solid #fde68a;color:#92400e;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,'Liberation Mono','Courier New',monospace;font-size:10px;padding:1px 5px;border-radius:3px;">test_model_json_schema_with_capabilities</span>
+                  </td>
+                  <td valign="top" style="padding:8px;color:#334155;line-height:1.4;">
+                    Both unreviewed (budget cap); inspect smaller diff first in <span style="font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,'Liberation Mono','Courier New',monospace;font-size:11px;">tests/test_capability_spec.py</span>.
+                  </td>
+                </tr>
+              </table>
+              <div style="font-size:11px;color:#64748b;padding-top:6px;">
+                Showing top 4 clusters across 10 function-level groups; 23 more conflict entries are recorded in <span style="font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,'Liberation Mono','Courier New',monospace;">conflicts.json</span>.
+              </div>
+            </td>
+          </tr>
+
+          <!-- 5) COVERAGE BAR + HONEST NOTE -->
+          <tr>
+            <td style="padding:18px 24px 16px 24px;border-bottom:1px solid #e2e8f0;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">
+                <tr>
+                  <td style="font-size:14px;font-weight:700;color:#0f172a;padding-bottom:8px;">
+                    3. Coverage — 16 of 40 PRs fully reviewed (40%)
+                  </td>
+                  <td align="right" style="font-size:11px;color:#64748b;padding-bottom:8px;">
+                    24/40 not fully reviewed
+                  </td>
+                </tr>
+              </table>
+
+              <!-- Stacked coverage bar using table cells -->
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">
+                <tr>
+                  <td width="25%" height="14" bgcolor="#16a34a" style="background-color:#16a34a;font-size:1px;line-height:1px;">&nbsp;</td>
+                  <td width="15%" height="14" bgcolor="#d97706" style="background-color:#d97706;font-size:1px;line-height:1px;">&nbsp;</td>
+                  <td width="60%" height="14" bgcolor="#94a3b8" style="background-color:#94a3b8;font-size:1px;line-height:1px;">&nbsp;</td>
+                </tr>
+              </table>
+
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;padding-top:6px;">
+                <tr>
+                  <td style="font-size:11px;color:#334155;padding-top:6px;">
+                    <span style="display:inline-block;width:8px;height:8px;background-color:#16a34a;vertical-align:middle;"></span>&nbsp;<strong>10 OK</strong> (25%)
+                    &nbsp;&nbsp;<span style="display:inline-block;width:8px;height:8px;background-color:#d97706;vertical-align:middle;"></span>&nbsp;<strong>6 Reviewed needs-look</strong> (15%: 5 major + <a href="https://github.com/pydantic/pydantic-ai/pull/19273" style="color:#334155;text-decoration:underline;">#19273</a>)
+                    &nbsp;&nbsp;<span style="display:inline-block;width:8px;height:8px;background-color:#94a3b8;vertical-align:middle;"></span>&nbsp;<strong>24 Incomplete</strong> (60%: 7 conflict PRs + 17 not reviewed)
+                  </td>
+                </tr>
+              </table>
+
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#fffbeb" style="background-color:#fffbeb;border:1px solid #fde68a;border-collapse:collapse;margin-top:10px;">
+                <tr>
+                  <td style="padding:10px 12px;font-size:12px;line-height:1.45;color:#78350f;">
+                    <strong>Why 24 PRs missed full review:</strong> The night hit its <strong>120/120 model-call cap during cycle 3</strong>. Both the correctness and security-observability reviewers were stopped before covering 24 PRs (17 saved no review at all; 7 were flagged only via static same-function conflict checks).<br>
+                    <strong>Suggested fix:</strong> Raise <span style="font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,'Liberation Mono','Courier New',monospace;font-size:11px;">maxModelCallsPerNight</span> to about <strong>240</strong> for a 40-PR queue.
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- 6) SHORT TABLES: NEEDS A LOOK (REVIEWED), NOT REVIEWED, OK -->
+          <tr>
+            <td style="padding:18px 24px 16px 24px;border-bottom:1px solid #e2e8f0;">
+              <div style="font-size:14px;font-weight:700;color:#0f172a;padding-bottom:8px;">
+                4. All 40 PRs by status
+              </div>
+
+              <!-- 6a. Needs a look (reviewed) -->
+              <div style="font-size:12px;font-weight:700;color:#b45309;padding-bottom:5px;">
+                Needs a look — reviewed (6 PRs)
+              </div>
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;border:1px solid #e2e8f0;font-size:12px;margin-bottom:14px;">
+                <tr bgcolor="#f8fafc" style="background-color:#f8fafc;">
+                  <th align="left" style="padding:6px 8px;border-bottom:1px solid #e2e8f0;color:#475569;font-size:11px;width:14%;">PR</th>
+                  <th align="left" style="padding:6px 8px;border-bottom:1px solid #e2e8f0;color:#475569;font-size:11px;width:54%;">Title</th>
+                  <th align="right" style="padding:6px 8px;border-bottom:1px solid #e2e8f0;color:#475569;font-size:11px;width:32%;">Findings / Flag</th>
+                </tr>
+                <tr>
+                  <td style="padding:6px 8px;border-bottom:1px solid #e2e8f0;font-weight:600;"><a href="https://github.com/pydantic/pydantic-ai/pull/19274" style="color:#b91c1c;text-decoration:underline;">#19274</a></td>
+                  <td style="padding:6px 8px;border-bottom:1px solid #e2e8f0;color:#334155;">Add <span style="font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,'Liberation Mono','Courier New',monospace;font-size:11px;">/login claude-agent</span> to Pax</td>
+                  <td align="right" style="padding:6px 8px;border-bottom:1px solid #e2e8f0;color:#b91c1c;font-weight:600;">3 major, 5 minor (diff cut)</td>
+                </tr>
+                <tr>
+                  <td style="padding:6px 8px;border-bottom:1px solid #e2e8f0;font-weight:600;"><a href="https://github.com/pydantic/pydantic-ai/pull/19326" style="color:#b91c1c;text-decoration:underline;">#19326</a></td>
+                  <td style="padding:6px 8px;border-bottom:1px solid #e2e8f0;color:#334155;">Comparison Drift agent findings before budget runs out</td>
+                  <td align="right" style="padding:6px 8px;border-bottom:1px solid #e2e8f0;color:#b91c1c;font-weight:600;">2 major, 4 minor</td>
+                </tr>
+                <tr>
+                  <td style="padding:6px 8px;border-bottom:1px solid #e2e8f0;font-weight:600;"><a href="https://github.com/pydantic/pydantic-ai/pull/19268" style="color:#b91c1c;text-decoration:underline;">#19268</a></td>
+                  <td style="padding:6px 8px;border-bottom:1px solid #e2e8f0;color:#334155;">Atomic <span style="font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,'Liberation Mono','Courier New',monospace;font-size:11px;">Shell</span> job handle in sh &amp; PowerShell</td>
+                  <td align="right" style="padding:6px 8px;border-bottom:1px solid #e2e8f0;color:#b91c1c;font-weight:600;">1 major, 2 minor</td>
+                </tr>
+                <tr>
+                  <td style="padding:6px 8px;border-bottom:1px solid #e2e8f0;font-weight:600;"><a href="https://github.com/pydantic/pydantic-ai/pull/19300" style="color:#b91c1c;text-decoration:underline;">#19300</a></td>
+                  <td style="padding:6px 8px;border-bottom:1px solid #e2e8f0;color:#334155;">Document <span style="font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,'Liberation Mono','Courier New',monospace;font-size:11px;">MCPToolset</span> list caching</td>
+                  <td align="right" style="padding:6px 8px;border-bottom:1px solid #e2e8f0;color:#b91c1c;font-weight:600;">1 major, 3 minor + conflict</td>
+                </tr>
+                <tr>
+                  <td style="padding:6px 8px;border-bottom:1px solid #e2e8f0;font-weight:600;"><a href="https://github.com/pydantic/pydantic-ai/pull/19320" style="color:#b91c1c;text-decoration:underline;">#19320</a></td>
+                  <td style="padding:6px 8px;border-bottom:1px solid #e2e8f0;color:#334155;">Withdraw deferred capability's state keys on unload</td>
+                  <td align="right" style="padding:6px 8px;border-bottom:1px solid #e2e8f0;color:#b91c1c;font-weight:600;">1 major, 1 minor</td>
+                </tr>
+                <tr>
+                  <td style="padding:6px 8px;font-weight:600;"><a href="https://github.com/pydantic/pydantic-ai/pull/19273" style="color:#b45309;text-decoration:underline;">#19273</a></td>
+                  <td style="padding:6px 8px;color:#334155;">Send back <span style="font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,'Liberation Mono','Courier New',monospace;font-size:11px;">openai_background</span> reasoning w/o summary</td>
+                  <td align="right" style="padding:6px 8px;color:#b45309;font-weight:600;">conflict + 4 minor (diff cut)</td>
+                </tr>
+              </table>
+
+              <!-- 6b. Not reviewed (just PR number links) -->
+              <div style="font-size:12px;font-weight:700;color:#475569;padding-bottom:5px;">
+                Not reviewed — no review saved (17 PRs, model budget exhausted)
+              </div>
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f8fafc" style="background-color:#f8fafc;border:1px solid #e2e8f0;border-collapse:collapse;margin-bottom:14px;">
+                <tr>
+                  <td style="padding:9px 10px;font-size:12px;line-height:1.7;color:#334155;">
+                    <a href="https://github.com/pydantic/pydantic-ai/pull/19262" style="color:#334155;font-weight:600;text-decoration:underline;">#19262</a> &nbsp;·&nbsp;
+                    <a href="https://github.com/pydantic/pydantic-ai/pull/19263" style="color:#334155;font-weight:600;text-decoration:underline;">#19263</a> &nbsp;·&nbsp;
+                    <a href="https://github.com/pydantic/pydantic-ai/pull/19286" style="color:#334155;font-weight:600;text-decoration:underline;">#19286</a> &nbsp;·&nbsp;
+                    <a href="https://github.com/pydantic/pydantic-ai/pull/19306" style="color:#334155;font-weight:600;text-decoration:underline;">#19306</a> &nbsp;·&nbsp;
+                    <a href="https://github.com/pydantic/pydantic-ai/pull/19311" style="color:#334155;font-weight:600;text-decoration:underline;">#19311</a> &nbsp;·&nbsp;
+                    <a href="https://github.com/pydantic/pydantic-ai/pull/19319" style="color:#334155;font-weight:600;text-decoration:underline;">#19319</a> &nbsp;·&nbsp;
+                    <a href="https://github.com/pydantic/pydantic-ai/pull/19329" style="color:#334155;font-weight:600;text-decoration:underline;">#19329</a> &nbsp;·&nbsp;
+                    <a href="https://github.com/pydantic/pydantic-ai/pull/19340" style="color:#334155;font-weight:600;text-decoration:underline;">#19340</a> &nbsp;·&nbsp;
+                    <a href="https://github.com/pydantic/pydantic-ai/pull/19342" style="color:#334155;font-weight:600;text-decoration:underline;">#19342</a> &nbsp;·&nbsp;
+                    <a href="https://github.com/pydantic/pydantic-ai/pull/19343" style="color:#334155;font-weight:600;text-decoration:underline;">#19343</a> &nbsp;·&nbsp;
+                    <a href="https://github.com/pydantic/pydantic-ai/pull/19346" style="color:#334155;font-weight:600;text-decoration:underline;">#19346</a> &nbsp;·&nbsp;
+                    <a href="https://github.com/pydantic/pydantic-ai/pull/19354" style="color:#334155;font-weight:600;text-decoration:underline;">#19354</a> &nbsp;·&nbsp;
+                    <a href="https://github.com/pydantic/pydantic-ai/pull/19355" style="color:#334155;font-weight:600;text-decoration:underline;">#19355</a> &nbsp;·&nbsp;
+                    <a href="https://github.com/pydantic/pydantic-ai/pull/19360" style="color:#334155;font-weight:600;text-decoration:underline;">#19360</a> &nbsp;·&nbsp;
+                    <a href="https://github.com/pydantic/pydantic-ai/pull/19365" style="color:#334155;font-weight:600;text-decoration:underline;">#19365</a> &nbsp;·&nbsp;
+                    <a href="https://github.com/pydantic/pydantic-ai/pull/19370" style="color:#334155;font-weight:600;text-decoration:underline;">#19370</a> &nbsp;·&nbsp;
+                    <a href="https://github.com/pydantic/pydantic-ai/pull/19371" style="color:#334155;font-weight:600;text-decoration:underline;">#19371</a>
+                    <div style="font-size:11px;color:#64748b;padding-top:4px;">
+                      Plus 7 conflict-only PRs above (<a href="https://github.com/pydantic/pydantic-ai/pull/19271" style="color:#475569;">#19271</a>, <a href="https://github.com/pydantic/pydantic-ai/pull/19283" style="color:#475569;">#19283</a>, <a href="https://github.com/pydantic/pydantic-ai/pull/19330" style="color:#475569;">#19330</a>, <a href="https://github.com/pydantic/pydantic-ai/pull/19347" style="color:#475569;">#19347</a>, <a href="https://github.com/pydantic/pydantic-ai/pull/19351" style="color:#475569;">#19351</a>, <a href="https://github.com/pydantic/pydantic-ai/pull/19352" style="color:#475569;">#19352</a>, <a href="https://github.com/pydantic/pydantic-ai/pull/19357" style="color:#475569;">#19357</a>) = 24 PRs not fully reviewed by both reviewers.
+                    </div>
+                  </td>
+                </tr>
+              </table>
+
+              <!-- 6c. OK (10 PRs) -->
+              <div style="font-size:12px;font-weight:700;color:#15803d;padding-bottom:5px;">
+                OK — non-blocking (10 PRs)
+              </div>
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;border:1px solid #e2e8f0;font-size:12px;">
+                <tr bgcolor="#f8fafc" style="background-color:#f8fafc;">
+                  <th align="left" style="padding:6px 8px;border-bottom:1px solid #e2e8f0;color:#475569;font-size:11px;width:14%;">PR</th>
+                  <th align="left" style="padding:6px 8px;border-bottom:1px solid #e2e8f0;color:#475569;font-size:11px;width:66%;">Title</th>
+                  <th align="right" style="padding:6px 8px;border-bottom:1px solid #e2e8f0;color:#475569;font-size:11px;width:20%;">Minor</th>
+                </tr>
+                <tr>
+                  <td style="padding:5px 8px;border-bottom:1px solid #e2e8f0;"><a href="https://github.com/pydantic/pydantic-ai/pull/19321" style="color:#15803d;font-weight:600;text-decoration:underline;">#19321</a></td>
+                  <td style="padding:5px 8px;border-bottom:1px solid #e2e8f0;color:#334155;">Update Agno planning &amp; Google ADK skills cells on comparison pages</td>
+                  <td align="right" style="padding:5px 8px;border-bottom:1px solid #e2e8f0;color:#15803d;font-weight:600;">0 (clean)</td>
+                </tr>
+                <tr>
+                  <td style="padding:5px 8px;border-bottom:1px solid #e2e8f0;"><a href="https://github.com/pydantic/pydantic-ai/pull/19275" style="color:#15803d;font-weight:600;text-decoration:underline;">#19275</a></td>
+                  <td style="padding:5px 8px;border-bottom:1px solid #e2e8f0;color:#334155;">Stop <span style="font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,'Liberation Mono','Courier New',monospace;font-size:11px;">test_job_files_removed_while_waiting</span> racing 0.5 s timeout</td>
+                  <td align="right" style="padding:5px 8px;border-bottom:1px solid #e2e8f0;color:#475569;">1 minor</td>
+                </tr>
+                <tr>
+                  <td style="padding:5px 8px;border-bottom:1px solid #e2e8f0;"><a href="https://github.com/pydantic/pydantic-ai/pull/19318" style="color:#15803d;font-weight:600;text-decoration:underline;">#19318</a></td>
+                  <td style="padding:5px 8px;border-bottom:1px solid #e2e8f0;color:#334155;">Keep an unloaded capability's tool withdrawn after a compaction</td>
+                  <td align="right" style="padding:5px 8px;border-bottom:1px solid #e2e8f0;color:#475569;">1 minor</td>
+                </tr>
+                <tr>
+                  <td style="padding:5px 8px;border-bottom:1px solid #e2e8f0;"><a href="https://github.com/pydantic/pydantic-ai/pull/19324" style="color:#15803d;font-weight:600;text-decoration:underline;">#19324</a></td>
+                  <td style="padding:5px 8px;border-bottom:1px solid #e2e8f0;color:#334155;">Make a queued Pax command wait while a <span style="font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,'Liberation Mono','Courier New',monospace;font-size:11px;">!</span> line holds terminal</td>
+                  <td align="right" style="padding:5px 8px;border-bottom:1px solid #e2e8f0;color:#475569;">2 minor</td>
+                </tr>
+                <tr>
+                  <td style="padding:5px 8px;border-bottom:1px solid #e2e8f0;"><a href="https://github.com/pydantic/pydantic-ai/pull/19327" style="color:#15803d;font-weight:600;text-decoration:underline;">#19327</a></td>
+                  <td style="padding:5px 8px;border-bottom:1px solid #e2e8f0;color:#334155;">Name current run's prompt as <span style="font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,'Liberation Mono','Courier New',monospace;font-size:11px;">LLMReminder</span> goal from <span style="font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,'Liberation Mono','Courier New',monospace;font-size:11px;">message_history</span></td>
+                  <td align="right" style="padding:5px 8px;border-bottom:1px solid #e2e8f0;color:#475569;">2 minor</td>
+                </tr>
+                <tr>
+                  <td style="padding:5px 8px;border-bottom:1px solid #e2e8f0;"><a href="https://github.com/pydantic/pydantic-ai/pull/19280" style="color:#15803d;font-weight:600;text-decoration:underline;">#19280</a></td>
+                  <td style="padding:5px 8px;border-bottom:1px solid #e2e8f0;color:#334155;">Reserve tool calls a <span style="font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,'Liberation Mono','Courier New',monospace;font-size:11px;">CodeMode</span> script makes in <span style="font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,'Liberation Mono','Courier New',monospace;font-size:11px;">WrapUpAtLimits</span></td>
+                  <td align="right" style="padding:5px 8px;border-bottom:1px solid #e2e8f0;color:#475569;">3 minor</td>
+                </tr>
+                <tr>
+                  <td style="padding:5px 8px;border-bottom:1px solid #e2e8f0;"><a href="https://github.com/pydantic/pydantic-ai/pull/19322" style="color:#15803d;font-weight:600;text-decoration:underline;">#19322</a></td>
+                  <td style="padding:5px 8px;border-bottom:1px solid #e2e8f0;color:#334155;">Raise <span style="font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,'Liberation Mono','Courier New',monospace;font-size:11px;">UserError</span> instead of dropping waiting <span style="font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,'Liberation Mono','Courier New',monospace;font-size:11px;">deferred_tool_requests</span></td>
+                  <td align="right" style="padding:5px 8px;border-bottom:1px solid #e2e8f0;color:#475569;">3 minor</td>
+                </tr>
+                <tr>
+                  <td style="padding:5px 8px;border-bottom:1px solid #e2e8f0;"><a href="https://github.com/pydantic/pydantic-ai/pull/19335" style="color:#15803d;font-weight:600;text-decoration:underline;">#19335</a></td>
+                  <td style="padding:5px 8px;border-bottom:1px solid #e2e8f0;color:#334155;">Withdraw state of capability unloaded by <span style="font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,'Liberation Mono','Courier New',monospace;font-size:11px;">before_model_request</span></td>
+                  <td align="right" style="padding:5px 8px;border-bottom:1px solid #e2e8f0;color:#475569;">3 minor</td>
+                </tr>
+                <tr>
+                  <td style="padding:5px 8px;border-bottom:1px solid #e2e8f0;"><a href="https://github.com/pydantic/pydantic-ai/pull/19291" style="color:#15803d;font-weight:600;text-decoration:underline;">#19291</a></td>
+                  <td style="padding:5px 8px;border-bottom:1px solid #e2e8f0;color:#334155;">Report where built-in <span style="font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,'Liberation Mono','Courier New',monospace;font-size:11px;">_io</span> module is re-created in Python 3.11</td>
+                  <td align="right" style="padding:5px 8px;border-bottom:1px solid #e2e8f0;color:#475569;">4 minor</td>
+                </tr>
+                <tr>
+                  <td style="padding:5px 8px;"><a href="https://github.com/pydantic/pydantic-ai/pull/19313" style="color:#15803d;font-weight:600;text-decoration:underline;">#19313</a></td>
+                  <td style="padding:5px 8px;color:#334155;">Recognise submodules from <span style="font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,'Liberation Mono','Courier New',monospace;font-size:11px;">.gitmodules</span> in <span style="font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,'Liberation Mono','Courier New',monospace;font-size:11px;">RepoContext</span></td>
+                  <td align="right" style="padding:5px 8px;color:#475569;">6 minor</td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- 7) RUN HEALTH: CYCLE-BY-CYCLE MINI BARS, RESTARTS, TRACES -->
+          <tr>
+            <td style="padding:18px 24px 16px 24px;border-bottom:1px solid #e2e8f0;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">
+                <tr>
+                  <td style="font-size:14px;font-weight:700;color:#0f172a;padding-bottom:2px;">
+                    5. Run health — 6 cycles of 60m (00:00–05:02 UTC)
+                  </td>
+                  <td align="right" style="font-size:11px;color:#475569;padding-bottom:2px;">
+                    <span style="display:inline-block;width:8px;height:8px;background-color:#1e40af;vertical-align:middle;"></span> New
+                    &nbsp;<span style="display:inline-block;width:8px;height:8px;background-color:#cbd5e1;vertical-align:middle;"></span> Reused
+                  </td>
+                </tr>
+                <tr>
+                  <td colspan="2" style="font-size:12px;color:#475569;padding-bottom:10px;">
+                    Model calls capped at <strong>120/120</strong> during cycle 3; cycles 4–6 only reused cached reviews.
+                  </td>
+                </tr>
+              </table>
+
+              <!-- Cycle mini bars (80 max scale = 100%) -->
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;font-size:12px;">
+                <!-- Cycle 1: 80 new, 0 reused -> 100% / 0% -->
+                <tr>
+                  <td width="16%" style="padding:4px 0;color:#334155;font-weight:600;">Cycle 1</td>
+                  <td width="54%" style="padding:4px 8px;">
+                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f1f5f9" style="background-color:#f1f5f9;border-collapse:collapse;">
+                      <tr>
+                        <td width="100%" height="10" bgcolor="#1e40af" style="background-color:#1e40af;font-size:1px;line-height:1px;">&nbsp;</td>
+                      </tr>
+                    </table>
+                  </td>
+                  <td width="30%" align="right" style="padding:4px 0;color:#334155;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,'Liberation Mono','Courier New',monospace;font-size:11px;">80 new · 0 reused</td>
+                </tr>
+                <!-- Cycle 2: 26 new, 54 reused -> 32.5% / 67.5% -->
+                <tr>
+                  <td style="padding:4px 0;color:#334155;font-weight:600;">Cycle 2</td>
+                  <td style="padding:4px 8px;">
+                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f1f5f9" style="background-color:#f1f5f9;border-collapse:collapse;">
+                      <tr>
+                        <td width="32%" height="10" bgcolor="#1e40af" style="background-color:#1e40af;font-size:1px;line-height:1px;">&nbsp;</td>
+                        <td width="68%" height="10" bgcolor="#cbd5e1" style="background-color:#cbd5e1;font-size:1px;line-height:1px;">&nbsp;</td>
+                      </tr>
+                    </table>
+                  </td>
+                  <td align="right" style="padding:4px 0;color:#334155;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,'Liberation Mono','Courier New',monospace;font-size:11px;">26 new · 54 reused</td>
+                </tr>
+                <!-- Cycle 3: 15 new, 58 reused (total 73/80 = 91%; new 19%, reused 72%, empty 9%) -->
+                <tr>
+                  <td style="padding:4px 0;color:#b45309;font-weight:700;">Cycle 3*</td>
+                  <td style="padding:4px 8px;">
+                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f1f5f9" style="background-color:#f1f5f9;border-collapse:collapse;">
+                      <tr>
+                        <td width="19%" height="10" bgcolor="#d97706" style="background-color:#d97706;font-size:1px;line-height:1px;">&nbsp;</td>
+                        <td width="72%" height="10" bgcolor="#cbd5e1" style="background-color:#cbd5e1;font-size:1px;line-height:1px;">&nbsp;</td>
+                        <td width="9%" height="10" bgcolor="#f1f5f9" style="background-color:#f1f5f9;font-size:1px;line-height:1px;">&nbsp;</td>
+                      </tr>
+                    </table>
+                  </td>
+                  <td align="right" style="padding:4px 0;color:#b45309;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,'Liberation Mono','Courier New',monospace;font-size:11px;font-weight:600;">15 new · 58 reused</td>
+                </tr>
+                <!-- Cycle 4: 0 new, 42 reused (52%) -->
+                <tr>
+                  <td style="padding:4px 0;color:#64748b;">Cycle 4</td>
+                  <td style="padding:4px 8px;">
+                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f1f5f9" style="background-color:#f1f5f9;border-collapse:collapse;">
+                      <tr>
+                        <td width="52%" height="10" bgcolor="#cbd5e1" style="background-color:#cbd5e1;font-size:1px;line-height:1px;">&nbsp;</td>
+                        <td width="48%" height="10" bgcolor="#f1f5f9" style="background-color:#f1f5f9;font-size:1px;line-height:1px;">&nbsp;</td>
+                      </tr>
+                    </table>
+                  </td>
+                  <td align="right" style="padding:4px 0;color:#64748b;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,'Liberation Mono','Courier New',monospace;font-size:11px;">0 new · 42 reused</td>
+                </tr>
+                <!-- Cycle 5: 0 new, 34 reused (42%) -->
+                <tr>
+                  <td style="padding:4px 0;color:#64748b;">Cycle 5</td>
+                  <td style="padding:4px 8px;">
+                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f1f5f9" style="background-color:#f1f5f9;border-collapse:collapse;">
+                      <tr>
+                        <td width="42%" height="10" bgcolor="#cbd5e1" style="background-color:#cbd5e1;font-size:1px;line-height:1px;">&nbsp;</td>
+                        <td width="58%" height="10" bgcolor="#f1f5f9" style="background-color:#f1f5f9;font-size:1px;line-height:1px;">&nbsp;</td>
+                      </tr>
+                    </table>
+                  </td>
+                  <td align="right" style="padding:4px 0;color:#64748b;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,'Liberation Mono','Courier New',monospace;font-size:11px;">0 new · 34 reused</td>
+                </tr>
+                <!-- Cycle 6: 0 new, 32 reused (40%) -->
+                <tr>
+                  <td style="padding:4px 0;color:#64748b;">Cycle 6</td>
+                  <td style="padding:4px 8px;">
+                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f1f5f9" style="background-color:#f1f5f9;border-collapse:collapse;">
+                      <tr>
+                        <td width="40%" height="10" bgcolor="#cbd5e1" style="background-color:#cbd5e1;font-size:1px;line-height:1px;">&nbsp;</td>
+                        <td width="60%" height="10" bgcolor="#f1f5f9" style="background-color:#f1f5f9;font-size:1px;line-height:1px;">&nbsp;</td>
+                      </tr>
+                    </table>
+                  </td>
+                  <td align="right" style="padding:4px 0;color:#64748b;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,'Liberation Mono','Courier New',monospace;font-size:11px;">0 new · 32 reused</td>
+                </tr>
+              </table>
+
+              <div style="font-size:11px;color:#475569;padding-top:8px;line-height:1.5;">
+                *Budget cap hit in Cycle 3. &nbsp;·&nbsp; <strong>Supervisor restarts:</strong> 3 recovered from checkpoint (cycle 1 collector interruptions; 1 GitHub diff timeout on <a href="https://github.com/pydantic/pydantic-ai/pull/19211" style="color:#475569;text-decoration:underline;">#19211</a>). &nbsp;·&nbsp; <strong>Traces:</strong> 35 Omega traces exported.
+              </div>
+            </td>
+          </tr>
+
+          <!-- 8) FOOTER: WHAT WAS NOT CHECKED -->
+          <tr>
+            <td bgcolor="#f8fafc" style="background-color:#f8fafc;padding:16px 24px 18px 24px;font-size:11px;line-height:1.55;color:#475569;">
+              <div style="font-weight:700;color:#334155;text-transform:uppercase;letter-spacing:0.04em;padding-bottom:4px;">
+                What was not checked
+              </div>
+              <div>
+                • Judge read only reviewers' findings, saved diffs, and conflicts; dependency advisories, benchmark numbers, and SonarQube issues were not read.<br>
+                • No code or test was executed; findings are kept only when their quoted line appears in the saved diff (52 kept, 0 dropped).<br>
+                • Diff truncated at size limit (only start reviewed): <a href="https://github.com/pydantic/pydantic-ai/pull/19273" style="color:#334155;text-decoration:underline;">#19273</a>, <a href="https://github.com/pydantic/pydantic-ai/pull/19274" style="color:#334155;text-decoration:underline;">#19274</a>.<br>
+                • Full evidence: <span style="font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,'Liberation Mono','Courier New',monospace;">judge.json</span> and <span style="font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,'Liberation Mono','Courier New',monospace;">conflicts.json</span> next to the night's data.
+              </div>
+            </td>
+          </tr>
+
+        </table>
+        <!--[if mso]>
+        </td></tr></table>
+        <![endif]-->
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

@@ -42,6 +42,9 @@ See [docs/judging-map.md](docs/judging-map.md) for the feature-by-feature map wi
 - **Tirion** is the main build tool. The project's source code is written in Tirion sessions.
 - **Claude Code** was used for research, setup and planning only (reading docs, choosing the target repo,
   repo scaffolding, config). It did not write the project's source code. Any exception is listed here.
+- **Gemini (Google Antigravity CLI)** made a design prototype of the morning-report email from the 2026-12-22 night's
+  real numbers: [docs/design/email/](docs/design/email/). It is a static mockup only, not project source; the reporter
+  that renders the email is written in Tirion.
 - Model used inside Tirion: Claude Sonnet 5.5 via the Claude plan.
 
 ## Run it
