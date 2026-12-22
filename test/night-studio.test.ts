@@ -6,7 +6,7 @@ import { test, type TestContext } from "node:test";
 import { createGh } from "../src/gh.ts";
 import { runNightMode } from "../src/night-mode.ts";
 import { runCollectorTool, runDetectorTool, runJudgeTool, runReporterTool, runReviewersTool } from "../src/studio.ts";
-import { connectStudio } from "../src/studio-client.ts";
+import { connectStudio, writeStudioCycle } from "../src/studio-client.ts";
 import { DATE, scratch } from "./helpers.ts";
 
 const KEY = "test-studio-key-0123456789";
@@ -21,6 +21,9 @@ const TOOLS: Record<string, { execute: (...args: never[]) => unknown }> = {
 /** A Studio on a local port: the three calls night mode makes, and the real stage behind each entry. No other network. */
 async function startFakeStudio(t: TestContext, failEntry?: string) {
   const entries: string[] = [];
+  let polls = 0;
+  /** `runningPolls`: the next GETs of a run say it is still running; `dropGets`: the next GETs lose the connection. */
+  const control = { runningPolls: 0, dropGets: 0 };
   const runs = new Map<string, { status: string; output: unknown }>();
   const server: Server = createServer((req, res) => {
     const send = (status: number, body: unknown) => res.writeHead(status, { "content-type": "application/json" }).end(JSON.stringify(body));
@@ -40,9 +43,20 @@ async function startFakeStudio(t: TestContext, failEntry?: string) {
           else runs.set(id, { status: "succeeded", output: { ok: true, content: await (TOOLS[entry]?.execute as (...a: unknown[]) => unknown)({}, {}) } });
           return send(202, { id, status: "running" });
         }
-        const join = /^\/runs\/([\w-]+)\/join$/.exec(path);
-        const run = join?.[1] === undefined ? undefined : runs.get(join[1]);
-        if (req.method === "GET" && run) return send(200, { id: join?.[1], ...run });
+        const match = /^\/runs\/([\w-]+)$/.exec(path);
+        const run = match?.[1] === undefined ? undefined : runs.get(match[1]);
+        if (req.method === "GET" && run) {
+          if (control.dropGets > 0) {
+            control.dropGets -= 1;
+            return req.socket.destroy();
+          }
+          if (control.runningPolls > 0) {
+            control.runningPolls -= 1;
+            polls += 1;
+            return send(200, { id: match?.[1], status: "running" });
+          }
+          return send(200, { id: match?.[1], ...run });
+        }
         send(404, {});
         } catch (error) {
           send(500, { error: String(error) });
@@ -53,7 +67,7 @@ async function startFakeStudio(t: TestContext, failEntry?: string) {
   await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
   t.after(() => new Promise<void>((done) => server.close(() => done())));
   const port = (server.address() as { port: number }).port;
-  return { entries, url: `http://127.0.0.1:${port}` };
+  return { entries, runs, control, polls: () => polls, url: `http://127.0.0.1:${port}` };
 }
 
 function setup(t: TestContext) {
@@ -98,6 +112,57 @@ test("a failed Studio run is a failed stage", async (t) => {
 
   await assert.rejects(runNightMode({ config: s.config, date: DATE, cycles: 1, everyMs: 50, gh: createGh(s.config.ghBin), studio: client }), /judge failed/);
   assert.deepEqual(studio.entries, ["collector", "conflict-detector", "reviewers", "judge"]);
+});
+
+test("a run that takes longer than one poll is polled until it ends", async (t) => {
+  const { keyFile } = setup(t);
+  const studio = await startFakeStudio(t);
+  studio.control.runningPolls = 3;
+  const client = await connectStudio({ NIGHT_WATCH_STUDIO_URL: studio.url }, keyFile, undefined, { pollMs: 5 });
+  assert.ok(client);
+
+  await client.runEntry("collector");
+
+  assert.equal(studio.polls(), 3);
+  assert.deepEqual(studio.entries, ["collector"]);
+});
+
+test("a transient fetch error while polling is retried", async (t) => {
+  const { keyFile } = setup(t);
+  const studio = await startFakeStudio(t);
+  const client = await connectStudio({ NIGHT_WATCH_STUDIO_URL: studio.url }, keyFile, undefined, { pollMs: 5 });
+  assert.ok(client);
+
+  studio.control.dropGets = 2;
+  await client.runEntry("collector");
+  assert.equal(studio.control.dropGets, 0);
+
+  studio.control.dropGets = 11;
+  await assert.rejects(client.runEntry("collector"), /fetch failed/);
+});
+
+test("a restarted stage reattaches to its run in Studio instead of starting a second one", async (t) => {
+  const { s, keyFile } = setup(t);
+  const studio = await startFakeStudio(t);
+  const cycle = { stateDir: join(s.config.stateDir, DATE, "cycles", "1"), final: false };
+  writeStudioCycle(s.config.stateDir, DATE, cycle);
+  const client = await connectStudio({ NIGHT_WATCH_STUDIO_URL: studio.url }, keyFile, undefined, { pollMs: 5, cycle: { stateDir: s.config.stateDir, date: DATE } });
+  assert.ok(client);
+
+  // The first run is still going when the supervisor restarts.
+  studio.runs.set("run_77", { status: "succeeded", output: { ok: true, content: { from: "first" } } });
+  studio.control.runningPolls = 2;
+  writeFileSync(join(s.config.stateDir, DATE, "studio-cycle.json"), `${JSON.stringify({ ...cycle, runs: { collector: "run_77" } })}\n`);
+  writeStudioCycle(s.config.stateDir, DATE, cycle);
+  assert.deepEqual(await client.runEntry("collector"), { from: "first" });
+  assert.deepEqual(studio.entries, [], "no second run was started");
+
+  // A run that failed is replaced by a new one, and the new id is saved.
+  studio.runs.set("run_77", { status: "failed", output: { ok: false } });
+  await client.runEntry("collector");
+  assert.deepEqual(studio.entries, ["collector"]);
+  const saved = JSON.parse(readFileSync(join(s.config.stateDir, DATE, "studio-cycle.json"), "utf8")) as { runs: Record<string, string> };
+  assert.equal(saved.runs.collector, "run_1");
 });
 
 test("without Studio the night runs in-process and says so", async (t) => {

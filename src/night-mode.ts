@@ -360,7 +360,7 @@ export async function runNightMode(options: NightModeOptions): Promise<NightMode
   else if (options.studio) log("night", "studio: reachable, each stage runs as a Studio run");
 
   const summaries: CycleSummary[] = [];
-  try {
+  // On a failure the cycle file stays, so a restart can reattach to a run still going in Studio.
   for (let cycle = 1; cycle <= cycles; cycle += 1) {
     const done = root.exists(`${cycleDir(date, cycle)}/summary.json`);
     if (!done) {
@@ -375,9 +375,7 @@ export async function runNightMode(options: NightModeOptions): Promise<NightMode
     summaries.push(summary);
     if (!done) options.onCycle?.(summary);
   }
-  } finally {
-    if (options.studio) clearStudioCycle(config.stateDir, date);
-  }
+  if (options.studio) clearStudioCycle(config.stateDir, date);
 
   const paths = reportPaths(date);
   const last = readJson<ReportResultFile>(root, `${cycleDir(date, cycles)}/report-result.json`);

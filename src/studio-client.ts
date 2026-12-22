@@ -20,7 +20,30 @@ export function studioCycleFile(stateDir: string, date: string): string {
 export function writeStudioCycle(stateDir: string, date: string, cycle: StudioCycle): void {
   const file = studioCycleFile(stateDir, date);
   mkdirSync(dirname(file), { recursive: true });
-  writeFileSync(file, `${JSON.stringify(cycle)}\n`);
+  // After a restart the same cycle is saved again: keep the run ids already started for it.
+  const runs = readCycleRuns(file, cycle.stateDir);
+  writeFileSync(file, `${JSON.stringify({ ...cycle, ...(Object.keys(runs).length > 0 ? { runs } : {}) })}\n`);
+}
+
+/** The run id per stage saved in the cycle file, only when the file is for this cycle's state dir. */
+function readCycleRuns(file: string, cycleStateDir: string): Record<string, string> {
+  try {
+    const value = JSON.parse(readFileSync(file, "utf8")) as { stateDir?: unknown; runs?: unknown };
+    if (value.stateDir !== cycleStateDir || typeof value.runs !== "object" || value.runs === null) return {};
+    return Object.fromEntries(Object.entries(value.runs).filter((pair): pair is [string, string] => typeof pair[1] === "string"));
+  } catch {
+    return {};
+  }
+}
+
+function saveCycleRun(file: string, entry: string, id: string): void {
+  try {
+    const value = JSON.parse(readFileSync(file, "utf8")) as { stateDir?: unknown; runs?: Record<string, string> };
+    if (typeof value.stateDir !== "string") return;
+    writeFileSync(file, `${JSON.stringify({ ...value, runs: { ...value.runs, [entry]: id } })}\n`);
+  } catch {
+    // no cycle file: nothing to reattach to later
+  }
 }
 
 export function clearStudioCycle(stateDir: string, date: string): void {
@@ -44,6 +67,16 @@ export interface StudioClient {
   runEntry(entry: string): Promise<JsonObject>;
 }
 
+function readSavedRun(file: string, entry: string): string | undefined {
+  try {
+    const runs = (JSON.parse(readFileSync(file, "utf8")) as { runs?: Record<string, unknown> }).runs;
+    const id = runs?.[entry];
+    return typeof id === "string" ? id : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 function readKey(keyFile: string): string | undefined {
   try {
     const key = readFileSync(keyFile, "utf8").trim();
@@ -54,7 +87,17 @@ function readKey(keyFile: string): string | undefined {
 }
 
 /** A client when Studio answers `GET /studio/v1/info`, otherwise undefined. `runsFile` collects the ids of the runs started. */
-export async function connectStudio(env: NodeJS.ProcessEnv = process.env, keyFile = ".omega/studio.key", runsFile?: string): Promise<StudioClient | undefined> {
+export interface StudioOptions {
+  /** Where the saved studio-cycle state lives; with it a restarted stage reattaches to its run. */
+  cycle?: { stateDir: string; date: string };
+  pollMs?: number;
+}
+
+const TERMINAL = new Set(["succeeded", "failed", "cancelled", "interrupted"]);
+const MAX_FETCH_RETRIES = 10;
+
+export async function connectStudio(env: NodeJS.ProcessEnv = process.env, keyFile = ".omega/studio.key", runsFile?: string, options: StudioOptions = {}): Promise<StudioClient | undefined> {
+  const pollMs = options.pollMs ?? 5000;
   const base = (env.NIGHT_WATCH_STUDIO_URL ?? DEFAULT_STUDIO_URL).replace(/\/+$/, "");
   const key = readKey(keyFile);
   if (key === undefined) return undefined;
@@ -74,6 +117,20 @@ export async function connectStudio(env: NodeJS.ProcessEnv = process.env, keyFil
     }
     return { status: response.status, json };
   };
+  type RunBody = { status?: unknown; output?: { ok?: unknown; content?: unknown } };
+  const sleep = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
+  /** GET one run; a transient fetch error is retried up to 10 times. */
+  const getRun = async (id: string): Promise<{ status: number; json: RunBody | null }> => {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        const got = await call("GET", `/runs/${encodeURIComponent(id)}`);
+        return { status: got.status, json: typeof got.json === "object" ? (got.json as RunBody | null) : null };
+      } catch (error) {
+        if (attempt >= MAX_FETCH_RETRIES) throw error;
+        await sleep(pollMs);
+      }
+    }
+  };
   try {
     const info = await call("GET", "/info", undefined, {}, 3000);
     if (info.status !== 200) return undefined;
@@ -82,19 +139,47 @@ export async function connectStudio(env: NodeJS.ProcessEnv = process.env, keyFil
   }
   return {
     async runEntry(entry) {
-      const started = await call("POST", "/runs", { entry, input: { input: `night-watch ${entry}` }, onCompletion: "keep" }, { prefer: "respond-async" });
-      const id = (started.json as { id?: unknown } | null)?.id;
-      if (started.status >= 300 || typeof id !== "string") throw new Error(`studio: could not start ${entry} (HTTP ${started.status})`);
-      // The ids are kept so the supervisor can export each run's trace at the end.
-      if (runsFile !== undefined) {
-        mkdirSync(dirname(runsFile), { recursive: true });
-        appendFileSync(runsFile, `${id}\n`);
+      const cycleFile = options.cycle === undefined ? undefined : studioCycleFile(options.cycle.stateDir, options.cycle.date);
+      let id: string | undefined;
+      let run: RunBody | null = null;
+      let httpStatus = 200;
+      // A restart can leave this stage's run going in Studio: wait for it instead of starting a second one.
+      const saved = cycleFile === undefined ? undefined : readSavedRun(cycleFile, entry);
+      if (saved !== undefined) {
+        try {
+          const known = await getRun(saved);
+          const status = known.json?.status;
+          if (known.status < 300 && (status === "queued" || status === "running" || status === "succeeded")) {
+            id = saved;
+            run = known.json;
+            httpStatus = known.status;
+          }
+        } catch {
+          // unknown: start a new run
+        }
       }
-      // Join waits for the run to end; a stage can take a long time, so no short timeout here.
-      const joined = await call("GET", `/runs/${encodeURIComponent(id)}/join`, undefined, {}, 3_600_000);
-      const run = joined.json as { status?: unknown; output?: { ok?: unknown; content?: unknown } } | null;
-      if (joined.status >= 300 || run?.status !== "succeeded" || run.output?.ok === false) {
-        throw new Error(`studio: run ${id} of ${entry} ${typeof run?.status === "string" ? run.status : `failed (HTTP ${joined.status})`}`);
+      if (id === undefined) {
+        const started = await call("POST", "/runs", { entry, input: { input: `night-watch ${entry}` }, onCompletion: "keep" }, { prefer: "respond-async" });
+        const startedId = (started.json as { id?: unknown } | null)?.id;
+        if (started.status >= 300 || typeof startedId !== "string") throw new Error(`studio: could not start ${entry} (HTTP ${started.status})`);
+        id = startedId;
+        if (cycleFile !== undefined) saveCycleRun(cycleFile, entry, id);
+        // The ids are kept so the supervisor can export each run's trace at the end.
+        if (runsFile !== undefined) {
+          mkdirSync(dirname(runsFile), { recursive: true });
+          appendFileSync(runsFile, `${id}\n`);
+        }
+      }
+      // Poll until the run ends: one long request is dropped by Node's fetch after 5 minutes.
+      while (run === null || typeof run.status !== "string" || !TERMINAL.has(run.status)) {
+        if (run !== null) await sleep(pollMs);
+        const polled = await getRun(id);
+        run = polled.json;
+        httpStatus = polled.status;
+        if (polled.status >= 300) break;
+      }
+      if (httpStatus >= 300 || run?.status !== "succeeded" || run.output?.ok === false) {
+        throw new Error(`studio: run ${id} of ${entry} ${typeof run?.status === "string" ? run.status : `failed (HTTP ${httpStatus})`}`);
       }
       const content = run.output?.content;
       return typeof content === "object" && content !== null ? (content as JsonObject) : {};

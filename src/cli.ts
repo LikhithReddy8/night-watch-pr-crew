@@ -54,7 +54,7 @@ async function overNight(values: { config: string; date?: string | undefined; is
     ...(values.hours === undefined ? {} : { hours: parseHours(values.hours) }),
     ...(values.every === undefined ? {} : { everyMinutes: parseEveryMinutes(values.every) }),
     ...(values.issue === undefined ? {} : { issueRepo: values.issue }),
-    studio: (await connectStudio(process.env, ".omega/studio.key", join(config.runsDir, date, "studio-runs.txt"))) ?? null,
+    studio: (await connectStudio(process.env, ".omega/studio.key", join(config.runsDir, date, "studio-runs.txt"), { cycle: { stateDir: config.stateDir, date } })) ?? null,
     onCycle: (summary) => say(console.log, heartbeatText(summary)),
   });
   say(console.log, `Night ${result.date} done: ${result.cycles} cycles`);
