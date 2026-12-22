@@ -48,7 +48,7 @@ trap 'stop_studio' EXIT
 trap 'log "interrupted"; exit 130' INT TERM
 
 export NIGHT_WATCH_STUDIO_URL="http://127.0.0.1:$PORT"
-NIGHT_WATCH_DATE="$DATE" "$OMEGA" dev --project . --no-open --port "$PORT" >"$RUN_DIR/studio.log" 2>&1 &
+NIGHT_WATCH_DATE="$DATE" "$OMEGA" dev --project . --no-open --reload off --port "$PORT" >"$RUN_DIR/studio.log" 2>&1 &
 STUDIO_PID=$!
 log "Omega Studio started (pid $STUDIO_PID): http://127.0.0.1:$PORT/ (key in .omega/studio.key)"
 
@@ -82,8 +82,8 @@ if [ -s "$RUNS_FILE" ]; then
   while IFS= read -r run_id; do
     [ -n "$run_id" ] || continue
     n=$((n + 1))
-    "$OMEGA" trace export --run "$run_id" --format jsonl --out "$RUN_DIR/omega-traces/traces-$stamp-$n.jsonl" \
-      --server "$NIGHT_WATCH_STUDIO_URL" --token-file .omega/studio.key >>"$LOG" 2>&1 || log "trace export failed for $run_id"
+    "$OMEGA" trace export --run "$run_id" --server "http://127.0.0.1:$PORT" --token-file .omega/studio.key \
+      --format jsonl --out "$RUN_DIR/omega-traces/$run_id.jsonl" >>"$LOG" 2>&1 || log "trace export failed for $run_id"
   done < "$RUNS_FILE"
   log "exported $n Studio run traces"
 else

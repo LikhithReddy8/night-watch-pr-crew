@@ -131,7 +131,7 @@ and `src/studio.ts` defines them; each runs the real stage.
 ```bash
 npm install
 # Start Studio. The demo config points the stages at the fake `gh` used by the tests, so no login or network is needed.
-NIGHT_WATCH_CONFIG=docs/evidence/demo.config.json NIGHT_WATCH_DATE=2026-01-02 npx omega dev --project . --no-open --port 4318
+NIGHT_WATCH_CONFIG=docs/evidence/demo.config.json NIGHT_WATCH_DATE=2026-01-02 npx omega dev --project . --no-open --reload off --port 4318
 # In another terminal: open the link with the key, or call the API.
 echo "http://127.0.0.1:4318/#t=$(cat .omega/studio.key)"
 KEY=$(cat .omega/studio.key)
